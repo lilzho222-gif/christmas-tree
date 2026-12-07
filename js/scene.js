@@ -23,6 +23,68 @@ let tmpQ = new THREE.Quaternion();
 const TREE_H = 15.6, TREE_R = 5.7;
 
 /* ------------------------------------------------------------------
+   首屏改版扩展钩子（全部默认关闭 / 默认值与原版一致，主舞台行为不变）
+   ------------------------------------------------------------------ */
+let morphRate = 2.6;          // 形态插值速度
+let starGain = 1;             // 顶星亮度
+let decorGain = 1;            // 灯带 / 挂饰亮度
+let fit = null;               // 取景框：{ halfW, halfH, centerY, band, top }
+let fitDist = 27;
+let fitCenterY = 0;
+
+export function setMorphRate(r) { morphRate = r; }
+export function setStarGain(v) { starGain = v; }
+export function setDecorGain(v) { decorGain = v; }
+export function setDim(v) { if (particleMat) particleMat.uniforms.uDim.value = v; }
+export function setAccent(hex, amount) {
+  if (!particleMat) return;
+  particleMat.uniforms.uC4.value.set(hex);
+  particleMat.uniforms.uAccent.value = amount;
+}
+export function setBloom(strength, radius, threshold) {
+  if (!bloom) return;
+  if (strength != null) bloom.strength = strength;
+  if (radius != null) bloom.radius = radius;
+  if (threshold != null) bloom.threshold = threshold;
+}
+/** 让指定范围完整入镜。
+ *  halfW / halfH：需要容纳的内容半宽 / 半高（世界单位）
+ *  centerY：内容竖直中心（世界 Y）
+ *  band / top：内容允许占用的高度比例、以及内容顶端距视口顶部的比例（给文案按钮留位置） */
+export function setFit(o) { fit = o; applyFit(); }
+function applyFit() {
+  if (!fit || !camera) return;
+  const aspect = window.innerWidth / Math.max(1, window.innerHeight);
+  const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  const band = fit.band || 1;
+  const top = fit.top || 0;
+  const V = Math.max((2 * fit.halfH) / band, (2 * fit.halfW) / aspect);
+  fitDist = Math.max(V / 2 / tanV, 6);
+  fitCenterY = (fit.centerY || 0) - (0.5 - (top + band / 2)) * V;
+}
+export function getFitDist() { return fitDist; }
+
+/** 取景自检：把世界坐标投影到屏幕，返回 0~1 的位置（y 自顶向下）。
+ *  用于实测「树顶 / 顶星 / 树底是否完整入镜」，不参与正常渲染。 */
+export function debugFrame() {
+  if (!camera) return null;
+  camera.updateMatrixWorld();
+  const proj = (x, y, z) => {
+    const v = new THREE.Vector3(x, y, z).project(camera);
+    return { x: (v.x + 1) / 2, y: (1 - v.y) / 2 };
+  };
+  const top = TREE_H / 2, star = TREE_H / 2 + 1.15 + 0.75, bottom = -TREE_H / 2 - 0.85;
+  return {
+    starTop: proj(0, star, 0),
+    treeTop: proj(0, top, 0),
+    treeBottom: proj(0, -TREE_H / 2, 0),
+    ground: proj(0, bottom, 0),
+    leftEdge: proj(-TREE_R, 0, 0),
+    rightEdge: proj(TREE_R, 0, 0)
+  };
+}
+
+/* ------------------------------------------------------------------
    形态生成
    ------------------------------------------------------------------ */
 function genTree(i, n) {
@@ -91,6 +153,9 @@ uniform float uWScatter;
 uniform float uPixelRatio;
 uniform float uPulse;
 uniform float uSizeScale;
+uniform float uDim;
+uniform float uAccent;
+uniform vec3 uC4;
 uniform vec3 uC1;
 uniform vec3 uC2;
 uniform vec3 uC3;
@@ -129,7 +194,9 @@ void main() {
   float t = clamp(aSeed, 0.0, 1.0);
   vec3 col = t < 0.5 ? mix(uC1, uC2, t * 2.0) : mix(uC2, uC3, (t - 0.5) * 2.0);
   col = mix(col, vec3(1.0), tw * 0.24);
-  vColor = col * 0.86;
+  // 少量点缀色（酒红）：uAccent 默认 0，主舞台不受影响
+  col = mix(col, uC4, step(0.9, aSeed) * uAccent);
+  vColor = col * 0.86 * uDim;
   vAlpha = (0.46 + 0.40 * tw) * (0.7 + uWTree * 0.3) * 0.58;
 }`;
 
@@ -197,6 +264,7 @@ function buildParticles(count) {
         uWTree: { value: U.weights.tree }, uWGalaxy: { value: U.weights.galaxy },
         uWHeart: { value: U.weights.heart }, uWScatter: { value: U.weights.scatter },
         uPixelRatio: { value: 1 }, uPulse: { value: 0 }, uSizeScale: { value: 1 },
+        uDim: { value: 1 }, uAccent: { value: 0 }, uC4: { value: new THREE.Color(th.c) },
         uC1: { value: new THREE.Color(th.a) },
         uC2: { value: new THREE.Color(th.b) },
         uC3: { value: new THREE.Color(th.c) }
@@ -511,6 +579,7 @@ export function init() {
   camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.1, 220);
   camera.position.set(0, 1.6, 27);
   camera.lookAt(0, 0, 0);
+  applyFit();
 
   mainGroup = new THREE.Group();
   scene.add(mainGroup);
@@ -573,6 +642,7 @@ export function resize() {
   if (!renderer) return;
   const w = window.innerWidth, h = window.innerHeight;
   camera.aspect = w / h; camera.updateProjectionMatrix();
+  applyFit();
   renderer.setSize(w, h);
   if (useComposer && composer) composer.setSize(w, h);
   if (particleMat) particleMat.uniforms.uPixelRatio.value = Math.min(window.devicePixelRatio || 1, 1.8);
@@ -595,7 +665,7 @@ export function update(dt) {
   // 形态权重平滑 + 归一化
   let sum = 0;
   for (const k of FORMS) {
-    U.weights[k] = lerp(U.weights[k], U.weightsTarget[k], clamp(dt * 2.6, 0, 1));
+    U.weights[k] = lerp(U.weights[k], U.weightsTarget[k], clamp(dt * morphRate, 0, 1));
     sum += U.weights[k];
   }
   if (sum < 1e-5) sum = 1;
@@ -635,8 +705,10 @@ export function update(dt) {
 
   // 缩放
   U.zoom = lerp(U.zoom, U.zoomTarget, clamp(dt * 4, 0, 1));
-  camera.position.z = 27 / U.zoom;
-  camera.lookAt(0, 0, 0);
+  const cy = fit ? fitCenterY : 0;
+  camera.position.z = fitDist / U.zoom;
+  camera.position.y = 1.6 + cy;
+  camera.lookAt(0, cy, 0);
 
   // 树专属装饰（灯带 / 挂饰 / 顶星）随树形权重淡出，让星河与爱心更纯粹
   const ta = un.uWTree.value;
@@ -645,10 +717,10 @@ export function update(dt) {
     starMesh.rotation.z = Math.sin(t * 0.8) * 0.12;
     const s = 1 + Math.sin(t * 2.1) * 0.07 + U.pulse * 0.12;
     starMesh.scale.setScalar(s);
-    starMesh.material.opacity = 0.96 * ta;
-    starMesh.visible = ta > 0.015;
-    starGlow.material.opacity = (0.48 + Math.sin(t * 2.1) * 0.12 + U.pulse * 0.12) * ta;
-    starGlow.visible = ta > 0.015;
+    starMesh.material.opacity = 0.96 * ta * starGain;
+    starMesh.visible = ta > 0.015 && starGain > 0.01;
+    starGlow.material.opacity = (0.48 + Math.sin(t * 2.1) * 0.12 + U.pulse * 0.12) * ta * starGain;
+    starGlow.visible = ta > 0.015 && starGain > 0.01;
   }
 
   // 灯带流动光点
@@ -658,16 +730,16 @@ export function update(dt) {
       const p = curve.getPointAt((t * 0.065 + s.userData.offset) % 1);
       s.position.copy(p);
       s.material.color.copy(cur.star);
-      s.material.opacity = ta;
-      s.visible = U.ribbon && ta > 0.015;
+      s.material.opacity = ta * decorGain;
+      s.visible = U.ribbon && ta > 0.015 && decorGain > 0.01;
     });
-    ribbonMesh.material.opacity = 0.5 * ta;
-    ribbonMesh.visible = U.ribbon && ta > 0.015;
+    ribbonMesh.material.opacity = 0.5 * ta * decorGain;
+    ribbonMesh.visible = U.ribbon && ta > 0.015 && decorGain > 0.01;
   }
 
   if (baubles) {
-    baubles.visible = U.baubles && ta > 0.015;
-    baubles.material.opacity = ta;
+    baubles.visible = U.baubles && ta > 0.015 && decorGain > 0.01;
+    baubles.material.opacity = ta * decorGain;
   }
   if (nebulaGroup) nebulaGroup.visible = U.nebula;
   if (starfield) starfield.rotation.y = t * 0.006;

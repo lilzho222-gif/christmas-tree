@@ -56,6 +56,7 @@ export const PARAMS = {
   quality: qs.get('quality') || 'auto',
   msg: qs.get('msg') || '',
   sub: qs.get('sub') || '',
+  wish: qs.get('wish') || '',
   theme: qs.get('theme') || 'gold',
   form: qs.get('form') || 'tree',
   music: qs.get('music') !== '0',

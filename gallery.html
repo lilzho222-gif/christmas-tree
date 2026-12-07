@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>更多款式 · 圣诞树合集</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23090b12'/%3E%3Cpath d='M16 3l3.4 7.8L28 12l-6.2 5.4 1.9 8.3L16 21.5l-7.7 4.2 1.9-8.3L4 12l8.6-1.2z' fill='%23ffe0a0'/%3E%3C/svg%3E">
+<style>
+@font-face{font-family:'Cinzel';src:url('./vendor/fonts/cinzel.woff2') format('woff2');font-weight:400 700;font-display:swap;}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:#05070d;color:#e9e3d6;font-family:'Times New Roman','Songti SC','Microsoft YaHei',serif;-webkit-font-smoothing:antialiased}
+body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(70vw 55vh at 50% 0%,rgba(255,208,140,.10),transparent 70%),radial-gradient(60vw 50vh at 8% 60%,rgba(120,150,255,.06),transparent 72%),radial-gradient(60vw 50vh at 92% 70%,rgba(255,150,190,.05),transparent 72%)}
+#stars{position:fixed;inset:0;z-index:0;pointer-events:none}
+.wrap{position:relative;z-index:1;max-width:1120px;margin:0 auto;padding:7vh 22px 9vh}
+header{text-align:center;margin-bottom:5vh}
+.eyebrow{font-family:'Cinzel',serif;font-size:11px;letter-spacing:.62em;color:#a9916a;text-transform:uppercase;margin-bottom:14px}
+h1{margin:0;font-family:'Cinzel','Songti SC',serif;font-weight:400;font-size:clamp(28px,5vw,52px);letter-spacing:.2em;background-image:linear-gradient(to bottom,#fffdf6,#ffe8bd 52%,#e8b972);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 0 26px rgba(255,214,150,.3))}
+.sub{margin:12px 0 0;font-size:13px;letter-spacing:.26em;color:#9a9183}
+.back{display:inline-block;margin-bottom:18px;padding:7px 16px;border:1px solid rgba(255,226,176,.3);border-radius:20px;font:12px 'Microsoft YaHei',sans-serif;letter-spacing:.12em;color:#e7cf9e;text-decoration:none;background:rgba(255,215,155,.06)}
+.back:hover{border-color:#f7d79b;color:#fff2d6}
+.tag.warn{border-color:rgba(255,170,150,.4);color:#e9b8a6;background:rgba(255,120,100,.07)}
+.badge{display:inline-block;margin-top:18px;padding:7px 16px;border:1px solid rgba(255,226,176,.24);border-radius:20px;font:11px 'Microsoft YaHei',sans-serif;letter-spacing:.14em;color:#e7cf9e;background:rgba(255,215,155,.06)}
+
+h2.sec-t{margin:0 0 16px;font:12px 'Microsoft YaHei',sans-serif;letter-spacing:.3em;color:#a9916a;text-transform:uppercase;display:flex;align-items:center;gap:12px}
+h2.sec-t::after{content:'';flex:1;height:1px;background:linear-gradient(to right,rgba(255,226,176,.22),transparent)}
+section{margin-bottom:5vh}
+
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media(max-width:860px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.grid{grid-template-columns:1fr}}
+
+.card{position:relative;display:flex;flex-direction:column;padding:20px 18px 18px;border-radius:14px;border:1px solid rgba(255,255,255,.08);background:linear-gradient(170deg,rgba(255,255,255,.055),rgba(255,255,255,.012) 60%);text-decoration:none;color:inherit;overflow:hidden;transition:transform .35s cubic-bezier(.2,.8,.3,1),border-color .35s,box-shadow .35s}
+.card:hover{transform:translateY(-5px);border-color:var(--ac,#f0c063);box-shadow:0 18px 46px -18px var(--glow,rgba(240,192,99,.4))}
+.card .top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.card h3{margin:0;font-size:18px;letter-spacing:.12em;color:var(--ac,#f0c063);font-weight:400}
+.card .meta{font:10px 'Microsoft YaHei',sans-serif;letter-spacing:.1em;color:#7e7668;white-space:nowrap}
+.card p{margin:10px 0 14px;font:12px/1.8 'Microsoft YaHei',sans-serif;color:#a89f90;flex:1}
+.tags{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:14px}
+.tag{font:10px 'Microsoft YaHei',sans-serif;padding:3px 8px;border-radius:12px;border:1px solid rgba(255,255,255,.09);color:#b9ae9a;background:rgba(255,255,255,.03)}
+.go{font:11px 'Microsoft YaHei',sans-serif;letter-spacing:.18em;color:#8d8270;border-top:1px solid rgba(255,255,255,.07);padding-top:11px;display:flex;justify-content:space-between;transition:color .3s}
+.card:hover .go{color:var(--ac,#f0c063)}
+.card:hover .go b{transform:translateX(3px)}
+.go b{font-weight:400;transition:transform .3s}
+
+.featured{grid-column:1/-1;flex-direction:row;align-items:center;gap:26px;padding:26px 28px;border-color:rgba(247,215,155,.35);background:linear-gradient(120deg,rgba(247,215,155,.13),rgba(255,255,255,.02) 55%)}
+.featured .left{flex:1}
+.featured h3{font-size:clamp(22px,3vw,30px);letter-spacing:.18em}
+.featured p{font-size:13px;max-width:640px;margin:12px 0 14px}
+.featured .tags{margin-bottom:0}
+.featured .right{flex:none;display:flex;flex-direction:column;gap:9px;align-items:stretch;min-width:190px}
+.btn{display:block;text-align:center;padding:11px 18px;border-radius:8px;font:12px 'Microsoft YaHei',sans-serif;letter-spacing:.12em;text-decoration:none;transition:.25s;border:1px solid rgba(255,226,176,.3);color:#e7cf9e}
+.btn:hover{background:rgba(247,215,155,.14);border-color:#f7d79b;color:#fff2d6}
+.btn.primary{background:linear-gradient(135deg,#f2d493,#c99a52);color:#211706;border-color:transparent;font-weight:600}
+.btn.primary:hover{filter:brightness(1.12)}
+@media(max-width:700px){.featured{flex-direction:column;align-items:stretch}.featured .right{min-width:0}}
+
+.matrix{width:100%;border-collapse:collapse;font:11px/1.7 'Microsoft YaHei',sans-serif;color:#a89f90;background:rgba(0,0,0,.22);border-radius:10px;overflow:hidden}
+.matrix th,.matrix td{padding:9px 12px;border-bottom:1px solid rgba(255,255,255,.05);text-align:left}
+.matrix th{color:#e7cf9e;font-weight:500;letter-spacing:.08em;background:rgba(255,215,155,.05)}
+.matrix td.y{color:#8ee0a8}.matrix td.n{color:#6e685c}
+.matrix tr:last-child td{border-bottom:none}
+.scroll{overflow-x:auto}
+
+.note{margin-top:4vh;padding:18px 20px;border:1px solid rgba(255,226,176,.14);border-radius:10px;background:rgba(0,0,0,.24);font:12px/2 'Microsoft YaHei',sans-serif;color:#9a9183}
+.note b{color:#e7cf9e;font-weight:500}
+.note code{font:11px Consolas,monospace;color:#c8b98f;background:rgba(255,255,255,.05);padding:2px 6px;border-radius:4px}
+footer{margin-top:5vh;text-align:center;font:11px 'Microsoft YaHei',sans-serif;color:#6f685c;letter-spacing:.1em}
+</style>
+</head>
+<body>
+<canvas id="stars"></canvas>
+<div class="wrap">
+
+<header>
+  <a class="back" href="./hub.html">← 返回互动圣诞树</a>
+  <div class="eyebrow">Christmas Tree Universe</div>
+  <h1>圣诞树宇宙</h1>
+  <p class="sub">你要的全部版本 · 全部功能 · 全部离线可开</p>
+  <div class="badge">✦ 共 1 个整合版 + 10 个原版页面 · 全本地资源 · 已逐页实测</div>
+</header>
+
+<section>
+  <h2 class="sec-t">先玩这个 · 全部功能整合版</h2>
+  <div class="grid">
+    <div class="card featured" style="--ac:#f7d79b;--glow:rgba(255,200,120,.45)">
+      <div class="left">
+        <div class="top"><h3>✦ 星穹流光 · 全家桶</h3><span class="meta">自研整合 · 推荐</span></div>
+        <p>把下面所有爆款的能力缝进了一个页面：48,000 颗 GPU 粒子 · 九层垂枝树 / 三臂螺旋星河 / 3D 心跳爱心 / 满天星尘四态形变 · 四套奢华主题 · 21 点手势 + One-Euro 滤波 · 1/2/3 指切主题 / 飘雪 / 烟花 · 握拳 6DOF 旋转 · 捏合看照片 · 多层烟花秀 · 八音盒 + 上传 BGM + 频谱律动 · 上传照片 / 自定义祝福语 · 截图导出 · 鼠标键盘触屏全兜底。</p>
+        <div class="tags">
+          <span class="tag">四态形变</span><span class="tag">四主题</span><span class="tag">全套手势</span>
+          <span class="tag">烟花秀</span><span class="tag">音乐律动</span><span class="tag">照片相框</span>
+          <span class="tag">祝福语</span><span class="tag">截图导出</span><span class="tag">无摄像头可玩</span>
+        </div>
+      </div>
+      <div class="right">
+        <a class="btn primary" href="./index.html">▶ 立即打开主舞台</a>
+        <a class="btn" href="./index.html?demo=1">◉ 自动演示模式</a>
+        <a class="btn" href="./index.html?quality=high">⚡ 最高 4.8 万粒子</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2 class="sec-t">一树星光 · 四套主题（42,000 粒子增强版）</h2>
+  <div class="grid">
+    <a class="card" href="./versions/starlit-index.html" style="--ac:#f0c063;--glow:rgba(240,192,99,.4)">
+      <div class="top"><h3>🎄 主题选择页</h3><span class="meta">43★ · Apache-2.0</span></div>
+      <p>四套主题的总入口，卡片式选择，带手绘小树预览。</p>
+      <div class="tags"><span class="tag warn">需先点「开始」并授权摄像头</span><span class="tag">四主题</span><span class="tag">选择页</span></div>
+      <div class="go"><span>OPEN</span><b>→</b></div>
+    </a>
+    <a class="card" href="./versions/starlit-gold.html" style="--ac:#f0c063">
+      <div class="top"><h3>🥇 鎏金 · 香槟</h3><span class="meta">暖金富贵</span></div>
+      <p>42,000 GPU 粒子、螺旋灯带、柳枝烟花、飘雪、照片与祝福语。</p>
+      <div class="tags"><span class="tag warn">需先点「开始」并授权摄像头</span><span class="tag">鎏金</span><span class="tag">烟花</span><span class="tag">照片</span><span class="tag">BGM</span></div>
+      <div class="go"><span>OPEN</span><b>→</b></div>
+    </a>
+    <a class="card" href="./versions/starlit-dream.html" style="--ac:#7fe0a6">
+      <div class="top"><h3>🌿 星夜 · 冷绿</h3><span class="meta">星光梦境</span></div>
+      <p>冷绿星光配色，聚散插值在顶点着色器里完成。</p>
+      <div class="tags"><span class="tag warn">需先点「开始」并授权摄像头</span><span class="tag">星夜</span><span class="tag">粒子聚散</span></div>
+      <div class="go"><span>OPEN</span><b>→</b></div>
+    </a>
+    <a class="card" href="./versions/starlit-classic.html" style="--ac:#e0bb52">
+      <div class="top"><h3>🎁 经典 · 金绿红</h3><span class="meta">珠宝质感</span></div>
+      <p>传统圣诞配色，金色挂饰与红色点缀。</p>
+      <div class="tags"><span class="tag warn">需先点「开始」并授权摄像头</span><span class="tag">经典</span><span class="tag">挂饰</span></div>
+      <div class="go"><span>OPEN</span><b>→</b></div>
+    </a>
+    <a class="card" href="./versions/starlit-ice.html" style="--ac:#8fd8ff">
+      <div class="top"><h3>❄ 冰雪 · 霜蓝</h3><span class="meta">冰晶极光</span></div>
+      <p>霜白冰蓝配色，冷色辉光与飘雪。</p>
+      <div class="tags"><span class="tag warn">需先点「开始」并授权摄像头</span><span class="tag">冰雪</span><span class="tag">飘雪</span></div>
+      <div class="go"><span>OPEN</span><b>→</b></div>
+    </a>
+  </div>
+</section>
+
+<section>
+  <h2 class="sec-t">抖音 / 小红书爆款原版</h2>
+  <div class="grid">
+    <a class="card" href="./versions/gemini3-new.html" style="--ac:#ffd889">
+      <div class="top"><h3>🎆 Gemini 3 原版 v14</h3><span class="meta">162★ · 爆款源头</span></div>
+      <p>抖音爆火的那棵树：结尾烟花秀、自定义 BGM、祝福文案、飘雪、无摄像头鼠标兜底。</p>
+      <div class="tags"><span class="tag warn">需先点「开始」并授权摄像头</span><span class="tag">烟花秀</span><span class="tag">BGM</span><span class="tag">祝福语</span><span class="tag">飘雪</span></div>
+      <div class="go"><span>OPEN</span><b>→</b></div>
+    </a>
+    <a class="card" href="./versions/gemini3.html" style="--ac:#ffcf85">
+      <div class="top"><h3>🌠 Gemini 3 初版</h3><span class="meta">早期版本</span></div>
+      <p>带 OrbitControls 的早期实现，可对比爆款迭代过程。</p>
+      <div class="tags"><span class="tag">OrbitControls</span><span class="tag">粒子树</span></div>
+      <div class="go"><span>OPEN</span><b>→</b></div>
+    </a>
+    <a class="card" href="./versions/vita0519.html" style="--ac:#a8f0c4">
+      <div class="top"><h3>👋 挥手惯性版</h3><span class="meta">64★</span></div>
+      <p>挥手带惯性旋转、捏合查看照片、4:3 画幅与手部骨架可视化。</p>
+      <div class="tags"><span class="tag">惯性旋转</span><span class="tag">捏合看照片</span><span class="tag">骨架预览</span></div>
+      <div class="go"><span>OPEN</span><b>→</b></div>
+    </a>
+    <a class="card" href="./versions/nobody-r/index.html" style="--ac:#ff9ec4">
+      <div class="top"><h3>🎵 音乐律动相册版</h3><span class="meta">13★</span></div>
+      <p>握拳放烟花、圣诞灯带、内置 BGM 音乐律动、相册与点歌台。自带 MediaPipe Hands 与音频。</p>
+      <div class="tags"><span class="tag">音乐律动</span><span class="tag">灯带</span><span class="tag">相册</span><span class="tag">内置 BGM</span></div>
+      <div class="go"><span>OPEN</span><b>→</b></div>
+    </a>
+  </div>
+</section>
+
+<section>
+  <h2 class="sec-t">基础版与参考源码</h2>
+  <div class="grid">
+    <a class="card" href="./versions/timo/index.html" style="--ac:#c9b98f">
+      <div class="top"><h3>📷 基础照片版</h3><span class="meta">Timo8848 · MIT</span></div>
+      <p>最初那版：3,500 颗粒子 + 挂树照片 + 握拳聚散。可对比整合版升级幅度。</p>
+      <div class="tags"><span class="tag">照片挂树</span><span class="tag">握拳/张手</span><span class="tag">导出图片</span></div>
+      <div class="go"><span>OPEN</span><b>→</b></div>
+    </a>
+    <a class="card" href="https://gesture-christmas-tree-2.vercel.app" target="_blank" rel="noopener" style="--ac:#b98cff">
+      <div class="top"><h3>🤟 多手势玩法原版</h3><span class="meta">76★ · 需联网</span></div>
+      <p>1 指切主题 / 2 指开关飘雪 / 3 指放多层烟花 / 握拳 6DOF 旋转、Phyllotaxis 自然树形。<b>这套手势已完整移植进主舞台</b>；原版为 React + Vite 工程，源码放在 <code>versions/fuguther/</code>，本地直接打开需先构建且部分依赖联网，故此处给在线体验。</p>
+      <div class="tags"><span class="tag">1/2/3 指</span><span class="tag">6DOF</span><span class="tag">已整合进主舞台</span></div>
+      <div class="go"><span>ONLINE ↗</span><b>→</b></div>
+    </a>
+    <a class="card" href="./versions/starlit-index.html" style="--ac:#8fb8ff">
+      <div class="top"><h3>📚 全部源码与素材</h3><span class="meta">本地目录</span></div>
+      <p>所有页面共用 <code>vendor/</code> 下同一份离线依赖（Three.js r160、MediaPipe tasks-vision、WASM、hand_landmarker 模型、Cinzel 字体），断网也能跑。可直接改 HTML 定制。</p>
+      <div class="tags"><span class="tag">完全离线</span><span class="tag">零构建</span><span class="tag">共享依赖</span></div>
+      <div class="go"><span>OPEN</span><b>→</b></div>
+    </a>
+  </div>
+</section>
+
+<section>
+  <h2 class="sec-t">功能矩阵</h2>
+  <div class="scroll">
+  <table class="matrix">
+    <tr><th>能力</th><th>全家桶</th><th>一树星光</th><th>Gemini 3</th><th>Vita0519</th><th>nobody-r</th><th>Timo</th></tr>
+    <tr><td>GPU 粒子数</td><td class="y">48,000 / 60,000 可选</td><td class="y">42,000</td><td>~20,000</td><td>~15,000</td><td>~10,000</td><td class="n">3,500</td></tr>
+    <tr><td>四态形变（树/星河/爱心/星尘）</td><td class="y">✔</td><td class="n">聚/散两态</td><td class="n">聚/散两态</td><td class="n">聚/散</td><td class="n">—</td><td class="n">—</td></tr>
+    <tr><td>多套主题一键切换</td><td class="y">4 套</td><td class="y">4 个独立页</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td></tr>
+    <tr><td>多层烟花秀</td><td class="y">4 种 + 连放</td><td class="y">柳枝/彗星</td><td class="y">结尾秀</td><td class="n">—</td><td class="y">握拳放</td><td class="n">—</td></tr>
+    <tr><td>八音盒 / 上传 BGM / 频谱律动</td><td class="y">全有</td><td class="y">上传 BGM</td><td class="y">BGM</td><td class="n">—</td><td class="y">律动</td><td class="n">—</td></tr>
+    <tr><td>照片相框 / 捏合放大 / 文件夹导入</td><td class="y">全有</td><td class="y">上传</td><td class="y">上传</td><td class="y">捏合看</td><td class="y">相册</td><td class="y">挂树</td></tr>
+    <tr><td>自定义祝福语</td><td class="y">✔</td><td class="y">✔</td><td class="y">✔</td><td class="n">—</td><td class="n">—</td><td class="n">—</td></tr>
+    <tr><td>1/2/3 指手势 · 握拳 6DOF</td><td class="y">✔</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td></tr>
+    <tr><td>One-Euro 滤波 / 21 点诊断</td><td class="y">✔</td><td class="n">—</td><td class="n">—</td><td class="y">骨架</td><td class="n">—</td><td class="n">—</td></tr>
+    <tr><td>无摄像头鼠标键盘触屏兜底</td><td class="y">✔</td><td class="y">✔</td><td class="y">✔</td><td class="y">✔</td><td class="y">✔</td><td class="y">✔</td></tr>
+    <tr><td>截图导出 / 画质档位</td><td class="y">✔</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="y">截图</td></tr>
+  </table>
+  </div>
+</section>
+
+<div class="note">
+  <b>首屏已改版</b>：<code>hub.html</code> 现在是一打开就能录屏的互动圣诞树（树 · 一句文案 · 「点亮圣诞树」），本页是次级入口，保留了全部原版款式。<br>
+  <b>怎么打开</b>：整个 <code>christmas-ultimate/</code> 文件夹是一个零构建的静态站点，必须通过 http 访问（ES Modules、摄像头都需要）。双击 <code>start.bat</code> 会先启动本地服务再打开首屏；也可以在本目录执行 <code>python -m http.server 8888</code>，然后访问 <code>http://localhost:8888/hub.html</code>，<b>不要双击 html 文件</b>。<br>
+  <b>摄像头是可选的</b>：主舞台首屏点「不用摄像头 · 直接玩」即可用鼠标拖拽、滚轮和键盘体验全部特效；点「开启摄像头」并允许权限后才启用手势。拒绝授权会自动降级，不会黑屏。<br>
+  <b>原版引导页</b>：一树星光与 Gemini 3 打开后会先看到「圣诞设置 / Holiday Setup」引导，填好祝福语、照片、音乐后点一下「开 始 / Start Magic」即进入 3D；主舞台则是打开即见树，无需这一步。<br>
+  <b>主舞台快捷键</b>：<code>1</code> 树 · <code>2</code> 星河 · <code>3</code> 爱心 · <code>4</code> 星尘 · <code>Q</code> 换主题 · <code>F</code> 烟花 · <code>G</code> 结尾烟花秀 · <code>N</code> 飘雪 · <code>M</code> 八音盒 · <code>空格</code> BGM · <code>P</code> 看照片 · <code>D</code> 诊断 · <code>H</code> 隐藏界面 · <code>S</code> 保存图片 · <code>E</code> 编辑祝福语 · <code>R</code> 重载。<br>
+  <b>换自己的内容</b>：照片丢进 <code>images/</code> 或用控制台「选照片 / 选文件夹」；祝福语在控制台「祝福语」区改，或用 URL 参数 <code>?msg=想说的话&sub=副标题</code>；配色与粒子参数集中在 <code>js/core.js</code> 与 <code>js/scene.js</code>。
+</div>
+
+<footer>星穹流光 · 全家桶　|　所有开源项目版权归原作者所有　|　本地离线整合仅供学习体验</footer>
+</div>
+
+<script>
+// 极淡的星空背景
+(function(){
+  const c=document.getElementById('stars'),x=c.getContext('2d');
+  function resize(){c.width=innerWidth;c.height=innerHeight;x.clearRect(0,0,c.width,c.height);
+    for(let i=0;i<220;i++){const px=Math.random()*c.width,py=Math.random()*c.height,r=Math.random()*1.1+.2;
+      x.fillStyle='rgba(255,235,200,'+(Math.random()*.5+.1)+')';x.beginPath();x.arc(px,py,r,0,6.283);x.fill();}}
+  resize();addEventListener('resize',resize);
+})();
+</script>
+</body>
+</html>
