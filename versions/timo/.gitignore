@@ -1,0 +1,21 @@
+# Python venv (leftover, not used by this project)
+venv/
+__pycache__/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Node
+node_modules/
+
+# Personal photos — keep the folder, ignore its contents
+images/*
+!images/.gitkeep
+!images/manifest.example.json
+!images/manifest.json
+!images/sample-*.jpg
+
+# vendor/ 是随项目一起分发的本地离线依赖（Three.js / MediaPipe / 手势模型 / 字体），勿删

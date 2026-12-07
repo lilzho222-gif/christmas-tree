@@ -1,0 +1,15 @@
+# 操作系统
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# 编辑器
+.vscode/
+.idea/
+
+# 本地日志与临时产物
+*.log
+*.tmp
+
+# 若日后在本目录安装 npm 依赖
+node_modules/
