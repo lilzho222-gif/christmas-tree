@@ -1,52 +1,69 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#070b1c">
-<title>点亮圣诞树</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23070b1c'/%3E%3Cpath d='M16 3l3.4 7.8L28 12l-6.2 5.4 1.9 8.3L16 21.5l-7.7 4.2 1.9-8.3L4 12l8.6-1.2z' fill='%23f6dba6'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="./css/holiday.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#071611">
+  <link rel="icon" href="data:,">
+  <title>Christmas Memories · LILZHO</title>
+  <link rel="stylesheet" href="./experience/experience.css">
 </head>
-<body>
-
-<canvas id="gl"></canvas>
-<div id="veil"></div>
-
-<main id="stage">
-  <p id="line">把今年最想留住的一刻，挂在树上。</p>
-  <button id="btn-light" type="button">点亮圣诞树</button>
-  <nav id="more" aria-label="更多">
-    <button type="button" id="btn-photo">换照片</button>
-    <button type="button" id="btn-gesture">开启手势</button>
-    <a href="./gallery.html">更多款式</a>
+<body data-mode="tree">
+  <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-mark" viewBox="0 0 40 40"><path d="M20 1.5 23 16.8 38.5 20 23 23.2 20 38.5 17 23.2 1.5 20 17 16.8Z" fill="currentColor" stroke="none"/><path d="m8 8 24 24M32 8 8 32" fill="none" stroke="currentColor" stroke-width="1.1"/></symbol>
+    <symbol id="i-tree" viewBox="0 0 24 24"><path d="m12 3 5 7h-2l4.2 6.5H4.8L9 10H7l5-7ZM12 16.5V21"/></symbol>
+    <symbol id="i-galaxy" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="10" ry="3.9" transform="rotate(-31 12 12)"/><circle cx="12" cy="12" r="2.1"/><path d="M18.5 2.7v3m-1.5-1.5h3"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 16.8V6.5l10-2v10.3M9 9.5l10-2"/><ellipse cx="6.5" cy="17.7" rx="2.5" ry="1.9"/><ellipse cx="16.5" cy="15.7" rx="2.5" ry="1.9"/></symbol>
+    <symbol id="i-hand" viewBox="0 0 24 24"><path d="M7.6 13.1V6.8a1.4 1.4 0 0 1 2.8 0v4.4-6.6a1.4 1.4 0 0 1 2.8 0v6.3-5.1a1.4 1.4 0 0 1 2.8 0v5.6-3.2a1.4 1.4 0 0 1 2.8 0v6.4c0 4.3-2.1 6.5-5.7 6.5-2.5 0-4.6-1.1-6.2-3.3l-3.4-4.6a1.5 1.5 0 0 1 2.2-2l2.9 2.8"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h6m5 0h5M4 17h10m5 0h1"/><circle cx="12.5" cy="7" r="2.4"/><circle cx="16.5" cy="17" r="2.4"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="m8.5 5.6 10 6.4-10 6.4z"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="m10 6-6 6 6 6M5 12h15"/></symbol>
+    <symbol id="i-left" viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></symbol>
+    <symbol id="i-right" viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></symbol>
+    <symbol id="i-bin" viewBox="0 0 24 24"><path d="M4 6h16M9 6V3.5h6V6M6 6l1 14h10l1-14M10 10v6M14 10v6"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  </svg>
+  <canvas id="stage" aria-label="可旋转的三维圣诞艺术装置，拖动旋转，点击照片聚焦"></canvas>
+  <div class="frame-glow" aria-hidden="true"></div>
+  <header class="chrome mast">
+    <div class="brand"><svg aria-hidden="true"><use href="#i-mark"/></svg><span>LILZHO</span></div>
+    <nav class="tools" aria-label="体验控制">
+      <button type="button" class="tool" data-action="music" aria-label="音乐" title="音乐" aria-pressed="false"><svg><use href="#i-music"/></svg></button>
+      <button type="button" class="tool" data-action="gesture" aria-label="手势控制" title="手势控制" aria-pressed="false"><svg><use href="#i-hand"/></svg></button>
+      <button type="button" class="tool" data-action="settings" aria-label="设置" title="设置" aria-controls="settings"><svg><use href="#i-settings"/></svg></button>
+      <button type="button" class="tool" data-action="immerse" aria-label="隐藏界面" title="隐藏界面"><svg><use href="#i-expand"/></svg></button>
+    </nav>
+  </header>
+  <main class="chrome cover">
+    <div class="edition"><span aria-hidden="true"></span>WINTER COLLECTION</div>
+    <h1 lang="en"><span>Christmas</span><em>Memories</em></h1>
+    <p class="scene-copy"><span class="tree-copy">将照片挂上树梢，展开你的回忆星河。</span><span class="galaxy-copy">轻点一张照片，让回忆靠近。</span></p>
+    <button type="button" data-action="demo" class="play-demo" aria-pressed="false"><span class="play-ring"><svg><use href="#i-play"/></svg></span><span class="play-label">播放演示</span></button>
+  </main>
+  <footer class="chrome foot">
+    <nav class="modes" aria-label="场景形态">
+      <button type="button" data-action="tree"><svg><use href="#i-tree"/></svg>圣诞树</button>
+      <button type="button" data-action="galaxy"><svg><use href="#i-galaxy"/></svg>回忆星河</button>
+    </nav>
+    <button type="button" data-action="upload" class="upload"><svg><use href="#i-plus"/></svg>添加照片</button>
+  </footer>
+  <nav class="chrome" id="focus-controls" aria-label="照片操作">
+    <button type="button" data-action="back"><svg><use href="#i-back"/></svg>返回</button>
+    <button type="button" data-action="prev" aria-label="上一张"><svg><use href="#i-left"/></svg></button>
+    <button type="button" data-action="next" aria-label="下一张"><svg><use href="#i-right"/></svg></button>
+    <button type="button" data-action="remove" aria-label="删除当前照片"><svg><use href="#i-bin"/></svg></button>
   </nav>
-</main>
-
-<div id="card" aria-live="polite">
-  <button class="x" id="card-close" type="button" aria-label="关闭">×</button>
-  <div class="ph" id="card-photo" hidden><img id="card-img" alt=""></div>
-  <p class="tx" id="card-text"></p>
-  <button class="nx" id="card-next" type="button" hidden>下一张</button>
-</div>
-
-<div id="toast"></div>
-<div id="fatal"><div><h3>无法显示 3D 圣诞树</h3><p id="fatal-msg"></p></div></div>
-
-<input type="file" id="file-photos" accept="image/*" multiple hidden>
-<video id="cam" playsinline muted autoplay></video>
-
-<script type="module" src="./js/holiday.js"></script>
-<script>
-// 看门狗：ES Module 没加载起来时给可读提示，而不是黑屏
-setTimeout(function () {
-  if (!window.__HOLIDAY_READY__) {
-    var f = document.getElementById('fatal');
-    var m = document.getElementById('fatal-msg');
-    if (m) m.textContent = '浏览器未能加载 3D 模块。请用 Chrome / Edge 打开，并确认是通过 http://localhost:8888/hub.html 访问（不要直接双击 html 文件）。';
-    if (f) f.classList.add('show');
-  }
-}, 9000);
-</script>
+  <aside class="chrome" id="settings" aria-label="体验设置" hidden>
+    <div class="panel-heading"><h2>体验设置</h2><button type="button" data-action="settings" aria-label="关闭设置"><svg><use href="#i-close"/></svg></button></div>
+    <button type="button" class="setting-row" data-action="quality" aria-pressed="false"><span>低画质模式</span><i class="switch" aria-hidden="true"></i></button>
+    <button type="button" class="setting-row" data-action="clear"><span>清空照片</span><svg><use href="#i-bin"/></svg></button>
+    <a class="setting-row" href="./gallery.html">浏览旧版作品</a>
+  </aside>
+  <div id="status" role="status" aria-live="polite" aria-atomic="true"></div>
+  <button type="button" class="restore" data-action="immerse" aria-label="显示界面" title="显示界面"><svg><use href="#i-expand"/></svg></button>
+  <input id="files" type="file" accept="image/*" multiple hidden>
+  <script type="module" src="./experience/app.js"></script>
 </body>
 </html>

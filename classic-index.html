@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#05070d">
+<title>星穹流光 · 圣诞树全家桶</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23090b12'/%3E%3Cpath d='M16 3l3.4 7.8L28 12l-6.2 5.4 1.9 8.3L16 21.5l-7.7 4.2 1.9-8.3L4 12l8.6-1.2z' fill='%23ffe0a0'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="./css/ultimate.css">
+</head>
+<body>
+
+<canvas id="gl"></canvas>
+<canvas id="fx"></canvas>
+<div id="veil"></div>
+<div id="grain"></div>
+
+<header id="hero">
+  <div class="eyebrow">Merry Christmas · 2026</div>
+  <h1 id="wish-title">星穹流光</h1>
+  <p id="wish-sub">愿你所愿，终能抵达 · Merry Christmas</p>
+  <div class="wish-edit">
+    <input id="wish-input" placeholder="主标题" maxlength="24">
+    <input id="sub-input" placeholder="祝福语" maxlength="48">
+    <button class="btn sm" id="btn-wish-inline">应用</button>
+  </div>
+</header>
+
+<div id="statusbar">
+  <div class="chip">形态 <b id="st-form">九层垂枝树</b></div>
+  <div class="chip">主题 <b id="st-theme">鎏金·香槟</b></div>
+  <div class="chip">粒子 <b id="st-count">—</b></div>
+  <div class="chip">手势 <b id="st-cam">未开启</b></div>
+</div>
+
+<aside id="panel">
+  <div class="panel-head" id="panel-head">
+    <span>✦ 控制台</span><button id="panel-toggle" title="折叠">−</button>
+  </div>
+  <div class="panel-body">
+
+    <div class="sec">
+      <div class="lbl">形态 / FORM <span class="hint">GPU 形变</span></div>
+      <div class="row" id="form-row">
+        <button class="btn on" data-form="tree">🌲 树</button>
+        <button class="btn" data-form="galaxy">🌀 星河</button>
+        <button class="btn" data-form="heart">💗 爱心</button>
+        <button class="btn" data-form="scatter">✨ 星尘</button>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="lbl">主题 / THEME</div>
+      <div class="row" id="theme-row">
+        <button class="btn on" data-theme="0">鎏金</button>
+        <button class="btn" data-theme="1">星夜</button>
+        <button class="btn" data-theme="2">经典</button>
+        <button class="btn" data-theme="3">冰雪</button>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="lbl">特效 / EFFECTS</div>
+      <div class="row">
+        <button class="btn on" data-toggle="snow">❄ 飘雪</button>
+        <button class="btn on" data-toggle="ribbon">💡 灯带</button>
+        <button class="btn on" data-toggle="baubles">🎄 挂饰</button>
+        <button class="btn on" data-toggle="nebula">🌌 星云</button>
+        <button class="btn on" data-toggle="autoFireworks">🎆 自动烟花</button>
+      </div>
+      <div class="row mt">
+        <button class="btn wide" id="btn-firework">🎇 立刻放一轮烟花</button>
+        <button class="btn wide" id="btn-finale">🏆 结尾烟花秀（连放）</button>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="lbl">音乐 / AUDIO <span class="hint">频谱律动</span></div>
+      <div class="row">
+        <button class="btn on" id="btn-musicbox">🔔 八音盒</button>
+        <button class="btn" id="btn-bgm-play">▶ 播放 BGM</button>
+      </div>
+      <div class="row mt"><button class="btn wide ghost" id="btn-upload-bgm">⬆ 上传自己的背景音乐</button></div>
+      <div class="row mt"><span class="val">音量 <b id="v-vol">50</b>%</span></div>
+      <input type="range" id="vol" min="0" max="100" value="50">
+      <div class="row mt"><span class="val">律动强度 <b id="v-rhythm">75</b>%</span></div>
+      <input type="range" id="rhythm" min="0" max="150" value="75">
+    </div>
+
+    <div class="sec">
+      <div class="lbl">照片 / PHOTOS <span class="hint" id="photo-count">0 张</span></div>
+      <div class="row">
+        <button class="btn" id="btn-upload-photos">⬆ 选照片</button>
+        <button class="btn" id="btn-upload-folder">📁 选文件夹</button>
+      </div>
+      <div class="row mt">
+        <button class="btn" id="btn-photo-prev">◀ 上一张</button>
+        <button class="btn" id="btn-photo-next">下一张 ▶</button>
+        <button class="btn" id="btn-photo-clear">清除</button>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="lbl">祝福语 / WISH</div>
+      <input class="field" id="wish-field" placeholder="主标题，如：给我的女孩" maxlength="24">
+      <div class="row mt">
+        <input class="field" id="sub-field" placeholder="副标题祝福语" maxlength="48">
+      </div>
+      <div class="row mt"><button class="btn wide" id="btn-wish">✍ 应用祝福语</button></div>
+    </div>
+
+    <div class="sec">
+      <div class="lbl">画质 / QUALITY</div>
+      <select class="field" id="quality-select">
+        <option value="ultra">极致 60,000 粒子</option>
+        <option value="high">高 48,000 粒子</option>
+        <option value="medium">中 30,000 粒子</option>
+        <option value="low">流畅 14,000 粒子</option>
+      </select>
+      <div class="row mt"><button class="btn wide" id="btn-quality-apply">应用并重建</button></div>
+    </div>
+
+    <div class="sec">
+      <div class="lbl">手势 / GESTURE</div>
+      <div class="row">
+        <button class="btn" id="btn-camera">📷 开启摄像头</button>
+        <button class="btn" id="btn-diag">🔍 诊断</button>
+      </div>
+      <div class="row mt">
+        <button class="btn" id="btn-cam-preview">🖼 画面预览</button>
+        <button class="btn" id="btn-reload">↻ 重载</button>
+      </div>
+    </div>
+
+    <div class="sec">
+      <div class="lbl">导出 / SHARE</div>
+      <div class="row">
+        <button class="btn primary" id="btn-shot">💾 保存图片</button>
+        <button class="btn" id="btn-fullscreen">⛶ 全屏</button>
+      </div>
+      <div class="row mt"><a class="btn wide" id="btn-hub" href="./gallery.html">📚 打开全部版本合集</a></div>
+    </div>
+
+  </div>
+</aside>
+
+<nav id="dock">
+  <button class="btn on" data-form="tree" title="快捷键 1">🌲</button>
+  <button class="btn" data-form="galaxy" title="快捷键 2">🌀</button>
+  <button class="btn" data-form="heart" title="快捷键 3">💗</button>
+  <button class="btn" data-form="scatter" title="快捷键 4">✨</button>
+  <div class="sep"></div>
+  <button class="btn" id="dock-theme" title="快捷键 Q">🎨 主题</button>
+  <button class="btn" id="dock-firework" title="快捷键 F">🎆 烟花</button>
+  <button class="btn" id="dock-snow" title="快捷键 N">❄ 雪</button>
+  <button class="btn" id="dock-music" title="快捷键 M">🔔 乐</button>
+  <button class="btn" id="dock-photo" title="快捷键 P">🖼 照片</button>
+  <div class="sep"></div>
+  <button class="btn" id="dock-diag" title="快捷键 D">🔍</button>
+  <button class="btn" id="dock-hide" title="快捷键 H">👁 隐藏</button>
+  <button class="btn" id="dock-shot" title="快捷键 S">💾 截图</button>
+</nav>
+
+<pre id="diag"></pre>
+<div id="cam-wrap">
+  <video id="cam" playsinline muted autoplay></video>
+  <canvas id="cam-preview" width="152" height="114"></canvas>
+  <div id="cam-tag"><span>CAMERA</span><span id="cam-state">未开启</span></div>
+</div>
+
+<div id="gate">
+  <div class="gate-card">
+    <div class="gate-star">✦</div>
+    <h2>星穹流光</h2>
+    <div class="tag">CHRISTMAS TREE · ULTIMATE EDITION</div>
+    <div class="gate-feats">
+      <div><i>✦</i>48,000 颗 GPU 粒子 · 四态形变</div>
+      <div><i>✦</i>九层垂枝树 / 螺旋星河 / 心跳爱心</div>
+      <div><i>✦</i>21 点手势识别 · One-Euro 滤波</div>
+      <div><i>✦</i>1/2/3 指切主题·飘雪·烟花</div>
+      <div><i>✦</i>握拳 6DOF 旋转 · 捏合看照片</div>
+      <div><i>✦</i>多层烟花秀 · 八音盒 · 音乐律动</div>
+      <div><i>✦</i>上传照片 / 音乐 / 自定义祝福语</div>
+      <div><i>✦</i>四套奢华主题 · 截图导出 · 全离线</div>
+    </div>
+    <div class="gate-btns">
+      <button class="btn primary" id="gate-cam">📷 开启摄像头 · 用手势控制</button>
+      <button class="btn" id="gate-skip">🖱 不用摄像头 · 直接玩（鼠标 / 键盘 / 触屏）</button>
+    </div>
+    <div class="gate-note">
+      摄像头<b>完全可选</b>：拒绝授权也能用鼠标拖拽、滚轮和键盘玩全部特效。<br>
+      手势建议：光线充足 · 手距镜头 40~70cm · 掌心正对镜头 · 按 <b>D</b> 查看实时识别。
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<div id="fatal"><div><h3>3D 场景初始化失败</h3><p id="fatal-msg"></p></div></div>
+
+<input type="file" id="file-photos" accept="image/*" multiple hidden>
+<input type="file" id="file-folder" webkitdirectory directory multiple hidden>
+<input type="file" id="file-bgm" accept="audio/*" hidden>
+<audio id="bgm" loop preload="auto"></audio>
+
+<script type="module" src="./js/ultimate.js"></script>
+<script>
+// 看门狗：ES Module 完全不被支持时给出可读提示，而不是黑屏
+setTimeout(function () {
+  if (!window.__STARLIT_READY__) {
+    var f = document.getElementById('fatal');
+    var m = document.getElementById('fatal-msg');
+    if (m) m.textContent = '浏览器未能加载 3D 模块。请用 Chrome / Edge 打开，且必须通过 http:// 访问（不要双击 html 文件）。';
+    if (f) f.classList.add('show');
+  }
+}, 9000);
+</script>
+</body>
+</html>

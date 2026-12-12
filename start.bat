@@ -4,7 +4,7 @@ cd /d "%~dp0"
 
 set PORT=8888
 set PAGE=hub.html
-set URL=http://localhost:%PORT%/%PAGE%
+set URL=http://127.0.0.1:%PORT%/%PAGE%
 
 echo ============================================
 echo   Christmas Tree - local server
@@ -31,23 +31,30 @@ if not errorlevel 1 (
   exit /b 1
 )
 
-rem ---- 3) Find python
-set PY=
-where python >nul 2>&1
-if not errorlevel 1 set PY=python
-if "%PY%"=="" (
-  where py >nul 2>&1
-  if not errorlevel 1 set PY=py -3
+rem Prefer the bundled runtime when available. Ignore Store aliases without Python.
+set "BUNDLED=%USERPROFILE%\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\python.exe"
+if exist "%BUNDLED%" (
+  start "ChristmasTreeServer" "%BUNDLED%" -m http.server %PORT% --bind 127.0.0.1
+  goto started
 )
-if "%PY%"=="" (
-  echo [FAIL] Python was not found. Install Python 3, or serve this folder with any static server.
+where node >nul 2>&1
+if not errorlevel 1 (
+  start "ChristmasTreeServer" node serve.cjs
+  goto started
+)
+py -3 --version >nul 2>&1
+if not errorlevel 1 (
+  start "ChristmasTreeServer" py -3 -m http.server %PORT% --bind 127.0.0.1
+  goto started
+)
+python --version >nul 2>&1
+if errorlevel 1 (
+  echo [INFO] Open LILZHO.html in the downloaded package for the offline experience.
+  pause
   exit /b 1
 )
-
-rem ---- 4) Start the server in its own window, then wait until the page answers.
-echo Starting local server on port %PORT% ...
-start "ChristmasTreeServer" %PY% -m http.server %PORT% --bind 127.0.0.1
-
+start "ChristmasTreeServer" python -m http.server %PORT% --bind 127.0.0.1
+:started
 set /a tries=0
 :wait
 ping -n 2 127.0.0.1 >nul

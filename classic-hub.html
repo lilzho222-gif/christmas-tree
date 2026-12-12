@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#070b1c">
+<title>点亮圣诞树</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23070b1c'/%3E%3Cpath d='M16 3l3.4 7.8L28 12l-6.2 5.4 1.9 8.3L16 21.5l-7.7 4.2 1.9-8.3L4 12l8.6-1.2z' fill='%23f6dba6'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="./css/holiday.css">
+</head>
+<body>
+
+<canvas id="gl"></canvas>
+<div id="veil"></div>
+
+<main id="stage">
+  <p id="line">把今年最想留住的一刻，挂在树上。</p>
+  <button id="btn-light" type="button">点亮圣诞树</button>
+  <nav id="more" aria-label="更多">
+    <button type="button" id="btn-photo">换照片</button>
+    <button type="button" id="btn-gesture">开启手势</button>
+    <a href="./gallery.html">更多款式</a>
+  </nav>
+</main>
+
+<div id="card" aria-live="polite">
+  <button class="x" id="card-close" type="button" aria-label="关闭">×</button>
+  <div class="ph" id="card-photo" hidden><img id="card-img" alt=""></div>
+  <p class="tx" id="card-text"></p>
+  <button class="nx" id="card-next" type="button" hidden>下一张</button>
+</div>
+
+<div id="toast"></div>
+<div id="fatal"><div><h3>无法显示 3D 圣诞树</h3><p id="fatal-msg"></p></div></div>
+
+<input type="file" id="file-photos" accept="image/*" multiple hidden>
+<video id="cam" playsinline muted autoplay></video>
+
+<script type="module" src="./js/holiday.js"></script>
+<script>
+// 看门狗：ES Module 没加载起来时给可读提示，而不是黑屏
+setTimeout(function () {
+  if (!window.__HOLIDAY_READY__) {
+    var f = document.getElementById('fatal');
+    var m = document.getElementById('fatal-msg');
+    if (m) m.textContent = '浏览器未能加载 3D 模块。请用 Chrome / Edge 打开，并确认是通过 http://localhost:8888/hub.html 访问（不要直接双击 html 文件）。';
+    if (f) f.classList.add('show');
+  }
+}, 9000);
+</script>
+</body>
+</html>
