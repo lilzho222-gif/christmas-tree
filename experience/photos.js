@@ -149,9 +149,14 @@ export function createPhotos(THREE, scene, camera) {
     }
     return {added,failed,startCount};
   }
-  function addDemo() {
+  async function addDemo() {
     if(dead || entries.length) return;
-    for(let i=0;i<3;i++) addPrint(winterPrint(i),null);
+    const epoch=generation;
+    const pictures=await Promise.all(['./alpine.jpg','../images/sample-1.jpg','../images/sample-3.jpg'].map(async (path,i)=>{
+      const image=new Image();image.src=new URL(path,import.meta.url);
+      try{await image.decode();return image;}catch{return winterPrint(i);}
+    }));
+    if(!dead && !entries.length && generation===epoch) pictures.forEach(source=>addPrint(source,null));
   }
   async function highResolution(item) {
     if(item.high||item.pending) return;
@@ -192,7 +197,7 @@ export function createPhotos(THREE, scene, camera) {
       tree.set(Math.sin(azimuth)*radius,2.67-5.7*tier,Math.cos(azimuth)*radius);
       // A tilted elliptical orbit stays inside the viewport even on narrow screens.
       const a=i*6.283185/count+rotation*.42+t*.034+.024*Math.sin(t*.19+i);
-      const ox=count===1?Math.sin(a)*.32:Math.sin(a)*.74;
+      const ox=count===1?Math.sin(a)*.32:Math.sin(a)*.69;
       const oy=count===1?.04:Math.cos(a)*.49+.035*Math.sin(2*a);
       const depth=Math.max(3,cameraPos.length()-Math.cos(a+.76)*1.4);
       onPlane(ox,oy,depth,orbit);
@@ -207,9 +212,9 @@ export function createPhotos(THREE, scene, camera) {
       item.root.quaternion.copy(cameraQuat).multiply(orientation).slerp(cameraQuat,f);
       const heightAt=d=>2*d*Math.tan(THREE.MathUtils.degToRad(camera.fov*.5))/camera.zoom;
       const avail=heightAt(depth);
-      const treeSize=.36+(.025*(i%3));
+      const treeSize=.43+(.025*(i%3));
       const dense=count>5;
-      const orbitSize=Math.min(avail*(dense?.115:.19)/item.h,avail*camera.aspect*(dense?.163:.32)/item.w,1.18);
+      const orbitSize=Math.min(avail*(dense?.115:.19)/item.h,avail*camera.aspect*(dense?.163:.25)/item.w,1.64);
       const heroH=heightAt(focusDepth);
       const heroSize=Math.min(heroH*.67/item.h,heroH*camera.aspect*.79/item.w);
       const restSize=treeSize+(orbitSize-treeSize)*blend;

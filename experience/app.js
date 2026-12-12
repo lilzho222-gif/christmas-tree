@@ -1,3 +1,4 @@
+import {winter} from './winter.js';
 import * as THREE from '../vendor/three/core/three.module.js';
 import {createArt} from './art.js';
 import {createPhotos} from './photos.js';
@@ -30,6 +31,7 @@ function run(){
   const photos=createPhotos(THREE,scene,camera);
 
   const motion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const weather=winter(stage,motion);
   let form='tree',blend=0,transition=null,rotation=.35,targetRotation=.35,dim=0,pan=0;
   let elapsed=0,previous=performance.now(),frame=0,sequence=0,demo=false;
   let pointer=null,moved=false;
@@ -53,7 +55,7 @@ function run(){
     const w=innerWidth,h=innerHeight,portrait=w<=700 && h>w;
     camera.aspect=w/h;
     camera.fov=portrait?THREE.MathUtils.radToDeg(2*Math.atan(Math.max(5.25,2.02*h/w)/9)):53;
-    camera.setViewOffset(w,h,-w*(portrait?0:.155)*(1-pan),-h*(portrait?.058:0)*(1-pan),w,h);
+    camera.setViewOffset(w,h,-w*(portrait?0:.155)*(1-pan),-h*(portrait?.046:-.017)*(1-pan),w,h);
     camera.updateProjectionMatrix();
   }
   function resize(){
@@ -74,6 +76,7 @@ function run(){
     if(!photos.count)await photos.addDemo();
     if(sequence!==token)return;
     say('自动演示 · 星光聚合');photos.back();blend=1;setForm('tree');
+    later(1900,()=>{weather.fire(innerWidth*.43,innerHeight*.24,elapsed);weather.fire(innerWidth*.84,innerHeight*.32,elapsed+.38);});
     later(4000,()=>{setForm('galaxy');});
     later(8100,()=>{if(photos.count)photos.focus(0);sync();});
     later(12300,()=>{photos.back();sync();});
@@ -129,7 +132,7 @@ function run(){
     if(pointer?.id!==e.pointerId)return;pointer=null;
     if(!moved){
       if(photos.selected>=0)photos.back();
-      else if(!photos.pick({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2}) && body.classList.contains('immersive'))act('immerse');
+      else if(!photos.pick({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2}) ) {if(body.classList.contains('immersive'))act('immerse');else weather.fire(e.clientX,e.clientY,elapsed);}
       sync();
     }
   });
@@ -156,7 +159,7 @@ function run(){
     if(!motion && !selected && !pointer)targetRotation+=dt*.058;
     rotation+=(targetRotation-rotation)*gain;
     art.update(elapsed,blend,rotation,dim);photos.update(elapsed,blend,rotation,dt);
-    renderer.render(scene,camera);frame=requestAnimationFrame(loop);
+    weather.draw(elapsed,blend,dim);renderer.render(scene,camera);frame=requestAnimationFrame(loop);
   }
   resize();sync();addEventListener('resize',resize);frame=requestAnimationFrame(loop);
   stage.addEventListener('webglcontextlost',e=>{e.preventDefault();say('图形上下文中断，恢复后将重新绘制');});

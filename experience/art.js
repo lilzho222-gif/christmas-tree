@@ -1,6 +1,6 @@
 // LILZHO Christmas Memories. All meshes and particle fields are generated locally.
 const PALETTES = {
-  A: { needles: [[.045,.145,.114],[.12,.29,.21],[.29,.43,.28]], gold: [1,.77,.44], bright: [1,.92,.72], baubles: [[.82,.59,.29],[.53,.68,.52],[.77,.66,.48]] },
+  A: { needles: [[.035,.095,.14],[.085,.23,.28],[.55,.72,.81]], gold: [1,.62,.21], bright: [1,.94,.76], baubles: [[.82,.59,.29],[.68,.83,.98],[.77,.66,.48]] },
   B: { needles: [[.058,.11,.21],[.16,.26,.38],[.34,.48,.61]], gold: [.66,.81,1], bright: [.91,.96,1], baubles: [[.58,.75,.9],[.53,.59,.77],[.75,.85,.91]] },
   C: { needles: [[.15,.052,.068],[.32,.104,.13],[.48,.23,.23]], gold: [1,.67,.36], bright: [1,.88,.63], baubles: [[.85,.57,.27],[.65,.18,.23],[.80,.67,.47]] },
 };
@@ -35,7 +35,7 @@ export function createArt(THREE, scene, theme='A', low=false) {
     strokes.position.push(...a,...b); strokes.tint.push(...ca,...cb);
   }
   // Each whorl carries drooping radial stems with paired, upswept sprays of needles.
-  const whorls = 26;
+  const whorls = 31;
   for(let w=0;w<whorls;w++) {
     const h=(w+.3)/whorls, y=-2.67+h*5.27;
     const crown=(1-h)**.77;
@@ -43,7 +43,7 @@ export function createArt(THREE, scene, theme='A', low=false) {
     const az=w*2.39996+random()*.43;
     for(let b=0;b<branches;b++) {
       const a=az+TAU*(b+(random()-.5)*.30)/branches;
-      const len=.07+1.74*crown*(.86+random()*.17);
+      const len=.07+1.74*crown*(.83+random()*.19+.08*Math.cos(w*1.52));
       const sweep=gauss()*.18, sag=.08+.30*crown;
       function stem(s) {
         const angle=a+sweep*s+.032*Math.sin(s*3.8);
@@ -63,7 +63,7 @@ export function createArt(THREE, scene, theme='A', low=false) {
           const rise=.02+width*(.23+random()*.33);
           const q=[p[0]+dx,p[1]+rise,p[2]+dz];
           const col=times(blendColor(P.needles[0],P.needles[1],random()),sun);
-          const tip=times(blendColor(P.needles[1],P.needles[2],random()*.85),sun);
+          const tip=times(blendColor(P.needles[1],P.needles[2],random()**3*.97),sun);
           segment(p,q,col,tip);
           const barbs=low?3:5;
           for(let k=0;k<barbs;k++) {
@@ -85,14 +85,19 @@ export function createArt(THREE, scene, theme='A', low=false) {
     const h=.035+.91*i/839, a=h*TAU*4.72-.8;
     const rad=.11+1.76*(1-h)**.77 + .045*Math.sin(a*3.0);
     const q=[Math.cos(a)*rad,-2.69+5.40*h-.095*Math.sin(a+.8),Math.sin(a)*rad];
-    if(last) segment(last,q,times(P.gold,.44));
+    if(last) segment(last,q,times(P.gold,.68));
+    for(let j=0;j<(low?3:6);j++){
+      const angle=a+gauss()*.023, r=rad+gauss()*.038;
+      const stripe=.074*Math.sin(a*2.7)+gauss()*.056;
+      spark([Math.cos(angle)*r,q[1]+stripe,Math.sin(angle)*r],blendColor(P.gold,P.bright,random()**2),.006+.017*random()**2,3);
+    }
     if(i%3===0) spark(q,blendColor(P.gold,P.bright,random()),i%12===0?.040:.019,1);
     last=q;
   }
-  for(let i=0;i<(low?760:1100);i++) {
+  for(let i=0;i<(low?1080:1920);i++) {
     const n=nodes[Math.floor(random()*nodes.length)].q;
     const q=[n[0]+gauss()*.055,n[1]+gauss()*.07,n[2]+gauss()*.055];
-    spark(q,blendColor(P.gold,P.bright,random()*.77),.009+random()**3*.038,random()<.065?2:1);
+    spark(q,blendColor(P.gold,P.bright,random()*.77),.011+random()**3*.046,random()<.088?2:1);
   }
   function geom(attrs,sizes) {
     const out=new THREE.BufferGeometry();
@@ -119,13 +124,13 @@ export function createArt(THREE, scene, theme='A', low=false) {
         tree.xz=mat2(cos(rotation),-sin(rotation),sin(rotation),cos(rotation))*tree.xz;
         vec3 p=mix(tree,destination,morph);
         float flight=sin(morph*3.14159);
-        float a=.38*flight*(.42+phase*.091)+.045*sin(t*.1+length(destination)*.6)*morph;
+        float a=.38*flight*(.42+phase*.091)+(.14*rotation+.045*sin(t*.1+length(destination)*.6))*morph;
         p.xz=mat2(cos(a),-sin(a),sin(a),cos(a))*p.xz;
         p.y+=flight*(.3+.16*sin(phase));
         vec4 mv=modelViewMatrix*vec4(p,1.); gl_Position=projectionMatrix*mv;
-        k=kind; c=mix(tint,mix(tint,vec3(.90,.86,.71),.44),morph);
-        beat=.84+.16*sin(t*.98+phase);
-        float size=starSize*(kind>.5?3.7:1.7);
+        k=kind; c=mix(tint,mix(tint,vec3(.36,.69,1.),.36+.34*sin(phase)),morph);
+        beat=.71+.29*sin(t*2.2+phase)+.54*pow(.5+.5*sin(t*3.4+phase),12.);
+        float size=starSize*(kind>2.5?4.25:kind>1.5?7.4:kind>.5?4.6:2.1);
         gl_PointSize=clamp(screen*projectionMatrix[1][1]*size*.5/max(.2,-mv.z),1.,55.);
       }`,
     fragmentShader:`
@@ -134,7 +139,7 @@ export function createArt(THREE, scene, theme='A', low=false) {
         vec2 d=gl_PointCoord*2.-1.; float r=length(d); if(r>1.)discard;
         float a=exp(-15.*r*r)+.15*exp(-4.*r*r);
         if(k<.5)a=exp(-3.8*r*r);
-        if(k>1.5)a+=.34*(exp(-42.*abs(d.x))*exp(-2.*abs(d.y))+exp(-42.*abs(d.y))*exp(-2.*abs(d.x)));
+        if(k>2.5){a*=.52;}else if(k>1.5){a=exp(-60.*r*r)+.18*exp(-7.*r*r);a+=.75*(exp(-42.*abs(d.x))*exp(-2.*abs(d.y))+exp(-42.*abs(d.y))*exp(-2.*abs(d.x)));}
         gl_FragColor=vec4(c,min(a,1.)*beat*(1.-.67*dim));
       }`});
   const dust=new THREE.Points(geom(points,{position:3,destination:3,tint:3}),dustMat);
@@ -145,13 +150,29 @@ export function createArt(THREE, scene, theme='A', low=false) {
   lines.renderOrder=1;
   dust.renderOrder=2;
   root.add(dust);
+  // Water glints track the actual lamps, including rotation and parallax.
+  const mirrorMat=new THREE.ShaderMaterial({uniforms:u,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+    vertexShader:`attribute vec3 tint;attribute float phase,starSize,kind;uniform float screen,t,morph,dim;varying vec3 light;
+    void main(){
+      vec3 p=position;
+      float wave=sin(p.y*55.+t*2.1);
+      p.y=-5.78-p.y*.89+.04*wave;
+      vec4 v=modelViewMatrix*vec4(p,1.);
+      v.x+=.056*wave+.035*sin(phase+t);
+      gl_Position=projectionMatrix*v;
+      gl_PointSize=clamp(screen*starSize*12./(-v.z),2.,60.);
+      light=tint*step(.5,kind)*(1.-morph)*(1.-dim)*(.18+.11*wave)*smoothstep(-4.6,-2.85,p.y);
+    }`,
+    fragmentShader:`varying vec3 light;void main(){vec2 d=gl_PointCoord*2.-1.;gl_FragColor=vec4(light,exp(-4.*d.x*d.x-140.*d.y*d.y));}`});
+  const mirror=new THREE.Points(dust.geometry,mirrorMat);
+  mirror.frustumCulled=false;root.add(mirror);
   // Reflective enamel beads share one draw call. Analytic studio lights avoid external HDR assets.
   const spheres=new THREE.SphereGeometry(1,12,9);
   const anchors=[],ballTints=[],radii=[];
-  for(let i=0;i<(low?43:71);i++) {
-    const node=nodes[Math.floor((i+.5)*nodes.length/(low?43:71))];
+  for(let i=0;i<(low?62:97);i++) {
+    const node=nodes[Math.floor((i+.5)*nodes.length/(low?62:97))];
     anchors.push(node.q[0],node.q[1]-.035,node.q[2]);
-    ballTints.push(...P.baubles[i%P.baubles.length]); radii.push(.025+random()**1.4*.071);
+    ballTints.push(...P.baubles[i%P.baubles.length]); radii.push(.032+random()**1.4*.079);
   }
   const beads=new THREE.InstancedBufferGeometry();
   beads.index=spheres.index;
@@ -203,10 +224,10 @@ export function createArt(THREE, scene, theme='A', low=false) {
     map:texture,color:new THREE.Color(...P.gold),depthWrite:false,
     blending:THREE.AdditiveBlending,transparent:true
   }));
-  halo.scale.setScalar(1.7);
+  halo.scale.setScalar(2.25);
   halo.position.z=-.12;
   star.add(halo);
-  const resources=[texture,halo.material,lines.geometry,strokeMat,dust.geometry,dustMat,beads,spheres,beadMat,star.children[0].geometry,starMat];
+  const resources=[mirrorMat,texture,halo.material,lines.geometry,strokeMat,dust.geometry,dustMat,beads,spheres,beadMat,star.children[0].geometry,starMat];
   return {
     update(t,blend,rotation=0,dim=0) {
       u.t.value=t;u.morph.value=blend;u.dim.value=dim;
@@ -215,11 +236,11 @@ export function createArt(THREE, scene, theme='A', low=false) {
       root.rotation.y=rotation;
       dust.rotation.y=-rotation;
       dust.rotation.z=blend*(.12*Math.sin(rotation)+.06*Math.sin(.2*t));
-      dust.scale.setScalar(1-.1*blend);
-      halo.material.opacity=(1-blend)*(1-dim)*(.65+.09*Math.sin(t*1.7));
+      dust.scale.setScalar(1+.055*blend);
+      halo.material.opacity=(1-blend)*(1-dim)*(.94+.06*Math.sin(t*1.7));
       star.rotation.y=-rotation+.22*Math.sin(t*.32);
       star.scale.setScalar(Math.max(.001,1-Math.min(1,blend*1.85)));
-      foliage.visible=blend<.999;star.visible=blend<.54;
+      mirror.visible=blend<.99;foliage.visible=blend<.999;star.visible=blend<.54;
     },
     dispose(){scene.remove(root);for(const resource of resources)resource.dispose();}
   };
