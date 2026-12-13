@@ -74,6 +74,46 @@ function winterPrint(index) {
   return canvas;
 }
 
+// An original macro study, drawn once for the unattended exhibition.
+function crystalPrint(){
+  const card=document.createElement('canvas');card.width=card.height=1024;
+  const ctx=card.getContext('2d');
+  let n=782;const rand=()=>((n=Math.imul(n,1664525)+1013904223>>>0)/4294967296);
+  const glow=(x,y,r,c)=>{
+    const g=ctx.createRadialGradient(x,y,0,x,y,r);
+    g.addColorStop(0,c);g.addColorStop(1,c.slice(0,7)+'00');ctx.fillStyle=g;ctx.fillRect(x-r,y-r,2*r,2*r);
+  };
+  ctx.fillStyle='#120e15';ctx.fillRect(0,0,1024,1024);
+  glow(190,50,990,'#a44d19cb');glow(930,950,670,'#3d728d85');
+  ctx.globalCompositeOperation='lighter';
+  for(let i=0;i<126;i++){
+    const x=rand()*1024,y=rand()*1024,r=rand()**3*65+3;
+    if(Math.hypot(x-512,y-512)<346)continue;
+    glow(x,y,r*2.3,'#ee7d203b');
+    ctx.fillStyle=i%5?'#ffc65c39':'#faecac59';
+    ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+  }
+  ctx.translate(512,524);
+  const cut=(x,y,len,angle,width)=>{
+    ctx.save();ctx.translate(x,y);ctx.rotate(angle);
+    for(const sign of [-1,1]){
+      ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(sign*width,-len*.37);ctx.lineTo(0,-len);ctx.closePath();
+      ctx.fillStyle=sign===1?'#ffedbbac':'#ffc86648';ctx.fill();
+      ctx.strokeStyle='#fff4d3';ctx.lineWidth=1.8;ctx.stroke();
+    }
+    ctx.restore();
+  };
+  ctx.fillStyle='#ffecc9';ctx.fillRect(-1,-524,2,135);
+  for(let i=0;i<6;i++){
+    cut(0,0,396,0,21);cut(0,0,192,Math.PI/6,28);
+    for(const side of [-1,1])for(let j=0;j<4;j++)
+      cut(0,-84-j*62,182-28*j,side*.81,12-j);
+    for(let j=0;j<34;j++)glow(rand()*20-10,-rand()*385,rand()*11+2,'#fffbd0bc');
+    glow(0,-396,57,'#ffe7aebf');ctx.rotate(Math.PI/3);
+  }
+  glow(0,0,160,'#ffcf83bf');return card;
+}
+
 async function decodePhoto(file) {
   const url = URL.createObjectURL(file);
   try {
@@ -84,188 +124,325 @@ async function decodePhoto(file) {
   } finally { URL.revokeObjectURL(url); }
 }
 
-export function createPhotos(THREE, scene, camera) {
-  const entries = [];
-  const layer = new THREE.Group();
-  scene.add(layer);
-  const ray = new THREE.Raycaster();
-  const tree = new THREE.Vector3(), orbit = new THREE.Vector3(), target = new THREE.Vector3();
-  const cameraPos = new THREE.Vector3(), cameraDir = new THREE.Vector3(), cameraQuat = new THREE.Quaternion();
-  const orientation = new THREE.Quaternion(), tilt = new THREE.Euler();
-  const plane = new THREE.Plane(), at = new THREE.Vector3(), ndc = new THREE.Vector2();
-  const surfaces = [];
-  let selected = -1, generation = 0, dead = false, focusStrength = 0;
+// Shared reveal front. A sweeps from left to right, B develops from the centre.
+// Both paths use the very same field for the stars and the final pixels.
+const field = `
+  uniform float focus, variant;
+  float edge(vec2 p){
+    float r=length(p);
+    return mix(p.x*.5+.5, .46*max(abs(p.x),abs(p.y))+.38*r,variant);
+  }
+  float printAt(vec2 p){
+    float threshold=.53+.37*edge(p);
+    return smoothstep(threshold-.08,threshold+.08,focus);
+  }`;
+const planeVertex = `
+  varying vec2 p;
+  void main(){ p=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`;
+const photoFragment = field+`
+  varying vec2 p;
+  uniform sampler2D original;
+  uniform float strength;
+  void main(){
+    vec4 c=texture2D(original,p*.5+.5);
+    gl_FragColor=vec4(c.rgb,c.a*printAt(p)*strength);
+  }`;
+const particleVertex = field+`
+  attribute vec4 sampleColor;
+  attribute vec3 seed;
+  uniform float time, opened, strength, pitch, canvasHeight, hover, calm;
+  varying vec4 tint;
+  void main(){
+    vec2 q=uv*2.-1.;
+    float rank=edge(q), radius=length(q);
+    float rawEdge=max(abs(q.x),abs(q.y));
+    float fringe=smoothstep(.64,1.1,.61*rawEdge+.39*radius+.075*sin(q.x*11.+q.y*5.));
+    float ripple=.5+.5*sin(seed.z*68.+time*1.8);
+    float flight=sin(3.141593*smoothstep(.0,.82,focus));
+    float freeDust=(1.-smoothstep(.35,.84,focus))*fringe;
+    float tension=1.-smoothstep(.04+.28*rank,.63+.23*rank,opened);
+    float scattered=calm*(tension+flight*(.09+.41*rank)+freeDust*.19);
+    float spin=seed.x*6.28318+scattered*(3.+seed.z)+time*.18;
+    vec3 pos=position;
+    vec2 drift=vec2(cos(spin),sin(spin));
+    vec2 spiral=normalize(q+vec2(.0001))*.65+vec2(-q.y,q.x)*.62;
+    pos.xy+=scattered*(.06+.98*seed.y*seed.y)*(drift*.48+mix(vec2(-.75,.24),spiral,variant));
+    pos.z+=scattered*(seed.z-.5)*.6;
+    vec4 view=modelViewMatrix*vec4(pos,1.);
+    gl_Position=projectionMatrix*view;
+    float scale=length(modelViewMatrix[0].xyz);
+    float pixelsPerUnit=scale*.5*canvasHeight*projectionMatrix[1][1]/max(.1,-view.z);
+    float size=pitch*pixelsPerUnit;
+    float grain=(.83+.36*seed.z);
+    gl_PointSize=clamp(size*grain*(1.51-.34*flight),1.05,15.);
+    float light=dot(sampleColor.rgb,vec3(.213,.715,.072));
+    float spark=clamp(scattered*1.3,0.,1.)*smoothstep(.6,.99,seed.x)*(.5+.5*ripple);
+    vec3 glow=mix(vec3(.64,.82,1.),vec3(1.,.86,.59),seed.y);
+    vec3 color=sampleColor.rgb*(1.+.17*(1.-focus)+.12*hover)+(.042+.023*ripple)*(1.-focus);
+    color=mix(color,glow,spark);
+    float density=1.-freeDust*(.66+.27*seed.y);
+    float alpha=sampleColor.a*strength*density*(1.-printAt(q));
+    tint=vec4(color,alpha*mix(.48+.52*light,1.,smoothstep(.1,.83,opened)));
+  }`;
+const particleFragment=`
+  varying vec4 tint;
+  void main(){
+    vec2 p=gl_PointCoord*2.-1.;
+    float d=dot(p,p);
+    if(d>1.)discard;
+    gl_FragColor=vec4(tint.rgb,tint.a*(1.-smoothstep(.34,1.,d)));
+  }`;
+// Eight-point caustic and a thin perforated orbit distinguish selectable lights
+// from the smaller, decorative lights already on the tree.
+const starFragment=`
+  varying vec2 p;
+  uniform float time, hover, power;
+  void main(){
+    float r=length(p), pulse=.85+.15*sin(time*2.4);
+    float a=atan(p.y,p.x);
+    float halo=exp(-6.*r);
+    float rays=exp(-abs(p.x*p.y)*177.)*exp(-3.4*r);
+    float diagonal=exp(-abs(p.x*p.x-p.y*p.y)*75.)*exp(-6.*r);
+    float arc=.68*(1.-smoothstep(.004,.034,abs(r-.46-.04*hover)))*(.72+.28*cos(a*8.+time));
+    float points=pow(max(0.,cos(a*8.+time)),18.)*exp(-55.*abs(r-.46));
+    float value=(halo*2.3+3.3*rays+1.2*diagonal+arc+points)*pulse;
+    vec3 c=mix(vec3(1.,.71,.29),vec3(1.,.98,.87),smoothstep(.45,1.8,value));
+    gl_FragColor=vec4(c,power*clamp(value*(1.+hover*.6),0.,1.)*(1.-smoothstep(.7,1.,r)));
+  }`;
 
-  function texture(source, limit) {
-    const width = source.naturalWidth || source.width, height = source.naturalHeight || source.height;
-    const scale = Math.min(1, limit / Math.max(width, height));
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.max(1, Math.round(width * scale));
-    canvas.height = Math.max(1, Math.round(height * scale));
-    const ctx = canvas.getContext('2d');
-    ctx.imageSmoothingQuality = 'high';
-    ctx.drawImage(source, 0, 0, canvas.width, canvas.height);
-    const map = new THREE.CanvasTexture(canvas);
-    if ('colorSpace' in map) map.colorSpace = THREE.SRGBColorSpace;
-    else map.encoding = THREE.sRGBEncoding;
-    map.anisotropy = 2;
+function raster(source,limit) {
+  const w=source.naturalWidth||source.width,h=source.naturalHeight||source.height;
+  const ratio=Math.min(1,limit/Math.max(w,h));
+  const canvas=document.createElement('canvas');
+  canvas.width=Math.max(1,Math.round(w*ratio));canvas.height=Math.max(1,Math.round(h*ratio));
+  const context=canvas.getContext('2d');
+  context.imageSmoothingQuality='high';
+  context.drawImage(source,0,0,canvas.width,canvas.height);
+  return canvas;
+}
+
+// Vertices hold the original unmodified sRGB bytes. An interleaved 2x2 lattice
+// gives the orbit a lower sample rate without reallocating geometry every frame.
+function sample(THREE,source,w,h,limit) {
+  const c=raster(source,limit),nx=c.width,ny=c.height,n=nx*ny;
+  const rgba=c.getContext('2d').getImageData(0,0,nx,ny).data;
+  const xyz=new Float32Array(n*3),uv=new Float32Array(n*2),color=new Uint8Array(n*4),seed=new Float32Array(n*3);
+  let index=0,state=15489,coarse=0;
+  const rand=()=>((state=Math.imul(state,1664525)+1013904223>>>0)/4294967296);
+  for(let parity=0;parity<4;parity++){
+    for(let y=parity>>1;y<ny;y+=2)for(let x=parity%2;x<nx;x+=2){
+      const src=4*(y*nx+x),j=index*3;
+      const u=(x+.5+.38*(rand()-.5))/nx,v=1-(y+.5+.38*(rand()-.5))/ny;
+      uv[index*2]=u;uv[index*2+1]=v;
+      xyz[j]=(u-.5)*w;xyz[j+1]=(v-.5)*h;
+      color.set(rgba.subarray(src,src+4),index*4);
+      seed[j]=rand();seed[j+1]=rand();seed[j+2]=rand();
+      index++;
+    }
+    if(!parity)coarse=index;
+  }
+  const geom=new THREE.BufferGeometry();
+  geom.setAttribute('position',new THREE.BufferAttribute(xyz,3));
+  geom.setAttribute('uv',new THREE.BufferAttribute(uv,2));
+  geom.setAttribute('seed',new THREE.BufferAttribute(seed,3));
+  geom.setAttribute('sampleColor',new THREE.BufferAttribute(color,4,true));
+  return {geom,coarse,n,step:1/Math.max(nx,ny)};
+}
+
+export function createPhotos(THREE,scene,camera,{low=false,motion=false,variant='B'}={}) {
+  const entries=[],layer=new THREE.Group();
+  scene.add(layer);
+  const ray=new THREE.Raycaster(),plane=new THREE.Plane(),ndc=new THREE.Vector2();
+  const cam=new THREE.Vector3(),direction=new THREE.Vector3(),quat=new THREE.Quaternion();
+  const tree=new THREE.Vector3(),orbit=new THREE.Vector3(),hero=new THREE.Vector3();
+  const temp=new THREE.Vector3(),buf=new THREE.Vector2(),tilt=new THREE.Euler();
+  const {smoothstep,clamp}=THREE.MathUtils;
+  let selected=-1,hovered=-1,epoch=0,dead=false,adding=0;
+  const texture=(source,size)=>{
+    // Both shaders emit encoded sRGB values directly to the display buffer.
+    const map=new THREE.CanvasTexture(raster(source,size));
+    map.generateMipmaps=false;map.minFilter=THREE.LinearFilter;
     return map;
-  }
-  function addPrint(source, file) {
-    const aspect = (source.naturalWidth || source.width) / (source.naturalHeight || source.height);
-    const w = Math.min(1, aspect), h = Math.min(1, 1 / aspect);
-    const root = new THREE.Group();
-    const thumb = texture(source, 384);
-    const pictureMat = new THREE.MeshBasicMaterial({map: thumb, toneMapped:false});
-    const ink = new THREE.MeshBasicMaterial({color:0x594638});
-    const warm = new THREE.MeshBasicMaterial({color:0xcfac72});
-    const glint = new THREE.MeshBasicMaterial({color:0xf0d7a7});
-    const picture = new THREE.Mesh(new THREE.PlaneGeometry(w,h),pictureMat);
-    function mesh(geom, mat, x, y, z) {
-      const m = new THREE.Mesh(geom,mat); m.position.set(x,y,z);root.add(m);return m;
+  };
+  function addImage(source,file){
+    const ratio=(source.naturalWidth||source.width)/(source.naturalHeight||source.height);
+    const w=Math.min(1,ratio),h=Math.min(1,1/ratio),root=new THREE.Group();
+    const thumb=texture(source,448);
+    const data=sample(THREE,thumb.image,w,h,low?166:256);
+    const uniforms={};
+    for(const [name,value] of Object.entries({
+      time:0,focus:0,opened:0,strength:0,pitch:0,canvasHeight:0,hover:0,calm:motion?0:1,
+      variant:variant==='A'?0:1,original:thumb,power:0
+    })) uniforms[name]={value};
+    function material(vertexShader,fragmentShader){
+      return new THREE.ShaderMaterial({uniforms,vertexShader,fragmentShader,
+        transparent:true,depthTest:false,depthWrite:false,toneMapped:false});
     }
-    const frame = [
-      [.064,mesh(new THREE.BoxGeometry(w+.064,h+.064,.041),ink,0,0,-.024)],
-      [.052,mesh(new THREE.BoxGeometry(w+.052,h+.052,.018),warm,0,0,-.002)],
-      [.023,mesh(new THREE.BoxGeometry(w+.023,h+.023,.012),glint,0,0,.010)]
-    ];
-    picture.position.z=.019;root.add(picture);
-    const loop=mesh(new THREE.TorusGeometry(.032,.005,6,24),warm,0,h/2+.061,0);
-    const cord=mesh(new THREE.CylinderGeometry(.003,.003,.14,4),glint,0,h/2+.16,0);
-    root.visible=false;layer.add(root);surfaces.push(picture);
-    entries.push({root,picture,pictureMat,thumb,high:null,file,source:file?null:source,
-      frame,loop,cord,w,h,amount:0,pending:false,alive:true});
+    const cloud=new THREE.Points(data.geom,material(particleVertex,particleFragment));
+    const print=new THREE.Mesh(new THREE.PlaneGeometry(w,h),material(planeVertex,photoFragment));
+    const star=new THREE.Mesh(new THREE.PlaneGeometry(1,1),material(planeVertex,starFragment));
+    cloud.onBeforeRender=renderer=>{uniforms.canvasHeight.value=renderer.getDrawingBufferSize(buf).y;};
+    root.visible=false;root.add(cloud,print,star);layer.add(root);
+    entries.push({root,cloud,print,star,uniforms,data,w,h,thumb,file,source:file?null:source,
+      high:null,pending:false,alive:true,phase:0,brightness:0,angle:0,age:0});
   }
-  async function add(files) {
-    const epoch=generation, startCount=entries.length;
-    let failed=0,added=0;
-    for(const file of Array.from(files)) {
-      if(epoch!==generation||dead) break;
-      try {
-        const src=await decodePhoto(file);
-        if(epoch!==generation||dead) break;
-        addPrint(src,file);added++;
-      } catch { failed++; }
-    }
-    return {added,failed,startCount};
-  }
-  async function addDemo() {
-    if(dead || entries.length) return;
-    const epoch=generation;
-    const pictures=await Promise.all(['./alpine.jpg','../images/sample-1.jpg','../images/sample-3.jpg'].map(async (path,i)=>{
-      const image=new Image();image.src=new URL(path,import.meta.url);
-      try{await image.decode();return image;}catch{return winterPrint(i);}
-    }));
-    if(!dead && !entries.length && generation===epoch) pictures.forEach(source=>addPrint(source,null));
-  }
-  async function highResolution(item) {
-    if(item.high||item.pending) return;
-    item.pending=true;
-    try {
-      const img=item.source || await decodePhoto(item.file);
-      if(!item.alive || entries[selected]!==item) return;
-      item.high=texture(img,2048);item.pictureMat.map=item.high;item.pictureMat.needsUpdate=true;
-    } catch { /* Keep the decoded thumbnail available. */ }
-    finally { item.pending=false; }
-  }
-  function focus(index) {
-    if(!Number.isInteger(index)||!entries[index])return false;
-    selected=index;void highResolution(entries[index]);return true;
-  }
-  function back() {selected=-1;}
-  function next(delta=1) {
-    const n=entries.length;
-    return n ? focus(((selected<0?(delta<0?0:-1):selected)+delta+n)%n) : false;
-  }
-  function onPlane(x,y,depth,out) {
-    plane.setFromNormalAndCoplanarPoint(cameraDir,at.copy(cameraPos).addScaledVector(cameraDir,depth));
-    ray.setFromCamera(ndc.set(x,y),camera);
-    ray.ray.intersectPlane(plane,out);
-    return out;
-  }
-  function update(t, blend, rotation, dt) {
-    if(!entries.length)return;
-    camera.updateMatrixWorld();camera.getWorldPosition(cameraPos);camera.getWorldDirection(cameraDir);
-    camera.getWorldQuaternion(cameraQuat);
-    const response=1-Math.exp(-Math.min(.12,Math.max(.001,dt || 1/60))*5.5);
-    focusStrength+=(Number(selected!==-1)-focusStrength)*response;
-    const count=entries.length;
-    entries.forEach((item,i)=>{
-      const tier=[.56,.29,.74,.45,.64,.34,.79,.51,.69][i%9];
-      const azimuth=rotation+i*2.399963+.25;
-      const radius=.19+1.93*tier;
-      tree.set(Math.sin(azimuth)*radius,2.67-5.7*tier,Math.cos(azimuth)*radius);
-      // A tilted elliptical orbit stays inside the viewport even on narrow screens.
-      const a=i*6.283185/count+rotation*.42+t*.034+.024*Math.sin(t*.19+i);
-      const ox=count===1?Math.sin(a)*.32:Math.sin(a)*.69;
-      const oy=count===1?.04:Math.cos(a)*.49+.035*Math.sin(2*a);
-      const depth=Math.max(3,cameraPos.length()-Math.cos(a+.76)*1.4);
-      onPlane(ox,oy,depth,orbit);
-      item.amount+=(Number(i===selected)-item.amount)*response;
-      const f=item.amount;
-      target.copy(tree).lerp(orbit,blend);
-      target.y+=Math.sin(blend*Math.PI)*(.45+i%3*.11);
-      const focusDepth=Math.min(4.5,Math.max(2.4,cameraPos.length()*.49));
-      onPlane(0,.025,focusDepth,at);
-      item.root.position.copy(target).lerp(at,f);
-      orientation.setFromEuler(tilt.set(.025*Math.sin(a),Math.sin(azimuth)*.35,(.035+.02*blend)*Math.sin(a+i)));
-      item.root.quaternion.copy(cameraQuat).multiply(orientation).slerp(cameraQuat,f);
-      const heightAt=d=>2*d*Math.tan(THREE.MathUtils.degToRad(camera.fov*.5))/camera.zoom;
-      const avail=heightAt(depth);
-      const treeSize=.43+(.025*(i%3));
-      const dense=count>5;
-      const orbitSize=Math.min(avail*(dense?.115:.19)/item.h,avail*camera.aspect*(dense?.163:.25)/item.w,1.64);
-      const heroH=heightAt(focusDepth);
-      const heroSize=Math.min(heroH*.67/item.h,heroH*camera.aspect*.79/item.w);
-      const restSize=treeSize+(orbitSize-treeSize)*blend;
-      item.root.scale.setScalar(restSize+(heroSize-restSize)*f);
-      const edge=1-.74*f;
-      for(const [margin,m] of item.frame){
-        m.scale.set((item.w+margin*edge)/(item.w+margin),(item.h+margin*edge)/(item.h+margin),1);
+  async function add(files){
+    const generation=epoch,startCount=entries.length;
+    let added=0,failed=0,overflow=0;
+    adding++;
+    try{
+      for(const file of Array.from(files)){
+        if(dead||epoch!==generation)break;
+        if(entries.length>=9){overflow++;continue;}
+        if(file.size>40*1024*1024 || /svg/i.test(file.type)){failed++;continue;}
+        try{
+          const src=await decodePhoto(file);
+          if(dead||epoch!==generation)break;
+          if(entries.length>=9){overflow++;continue;}
+          if(!src.naturalWidth||!src.naturalHeight||src.naturalWidth*src.naturalHeight>100e6){failed++;continue;}
+          addImage(src,file);added++;
+        }catch{failed++;}
       }
-      const ringScale=(1-.28*blend)*(1-f);
-      item.loop.scale.setScalar(ringScale);
-      item.loop.position.y=item.h/2+.029*edge+.032*ringScale;
-      item.cord.scale.setScalar(ringScale);
-      item.cord.position.y=item.h/2+.029*edge+.134*ringScale;
-      item.pictureMat.color.setScalar(1-.73*Math.max(0,focusStrength-f));
-      // Let surrounding pendants recede as the selected print comes forward.
-      const recession=Math.max(0,focusStrength-f);
-      item.root.scale.multiplyScalar(1-.98*recession);
-      item.root.visible=recession<.985;
-      if(f<.005 && item.high && i!==selected) {
-        item.pictureMat.map=item.thumb;item.pictureMat.needsUpdate=true;
-        item.high.dispose();item.high=null;
+      return {startCount,added,failed,overflow};
+    }finally{adding--;}
+  }
+  async function addDemo(){
+    if(dead||adding||entries.length)return;
+    const generation=epoch;
+    const image=new Image();image.src=new URL('./alpine.jpg',import.meta.url).href;
+    let first=image;
+    try{await image.decode();}catch{first=winterPrint(0);}
+    if(dead||generation!==epoch||entries.length||adding)return;
+    for(const source of [first,winterPrint(1),crystalPrint()])addImage(source,null);
+  }
+  async function highResolution(item){
+    if(item.high||item.pending)return;
+    item.pending=true;
+    try{
+      const img=item.source||await decodePhoto(item.file);
+      if(!item.alive||entries[selected]!==item)return;
+      item.high=texture(img,low?1536:2560);
+      item.uniforms.original.value=item.high;
+    }catch{ /* Decoding can fail under memory pressure; retain the 448px preview. */ }
+    finally{item.pending=false;}
+  }
+  function focus(index){
+    if(!Number.isInteger(index)||!entries[index])return false;
+    hovered=-1;selected=index;void highResolution(entries[index]);return true;
+  }
+  function back(){selected=-1;}
+  function next(delta=1){
+    const n=entries.length;
+    return n?focus(((selected<0?(delta<0?0:-1):selected)+delta+n)%n):false;
+  }
+  function onPlane(x,y,d,out){
+    plane.setFromNormalAndCoplanarPoint(direction,temp.copy(cam).addScaledVector(direction,d));
+    ray.setFromCamera(ndc.set(x,y),camera);ray.ray.intersectPlane(plane,out);
+  }
+  function update(t,blend,rotation,dt,hide=false){
+    const count=entries.length;if(!count)return;
+    camera.updateMatrixWorld();camera.getWorldPosition(cam);camera.getWorldDirection(direction);camera.getWorldQuaternion(quat);
+    const step=clamp(dt??1/60,0,.15),heightAt=d=>2*d/camera.projectionMatrix.elements[5];
+    const depth0=Math.max(3,cam.length()),focusDepth=depth0*.52;
+    const portrait=camera.aspect<.86;
+    onPlane(0,.025,focusDepth,hero);
+    entries.forEach((item,i)=>{
+      const {w,h,root,cloud,print,star,uniforms:u,data}=item;
+      const chosen=i===selected;
+      const fade=motion?1:1-Math.exp(-step*8);
+      item.age+=step;
+      item.brightness+=((!hide&&(selected<0||chosen)?1:0)-item.brightness)*fade;
+      item.phase=clamp(item.phase+(chosen?1:-1)*step/(motion?.16:chosen?1.62:1.02),0,1);
+      const f=item.phase,travel=smoothstep(f,0,.88);
+      const open=1-(1-blend)*(1-smoothstep(f,0,.57));
+      u.hover.value+=((hovered===i?1:0)-u.hover.value)*fade;
+      const tier=[.52,.28,.76,.40,.65,.21,.85,.59,.46][i];
+      const az=rotation+i*2.399963+.25;
+      tree.set(Math.sin(az)*(.11+1.79*tier),2.64-5.62*tier,Math.cos(az)*(.11+1.79*tier));
+      const angle=i*Math.PI*2/count+.56;
+      if(!item.angle)item.angle=angle;
+      item.angle+=Math.atan2(Math.sin(angle-item.angle),Math.cos(angle-item.angle))*fade;
+      const a=item.angle+rotation*.47+(motion?0:t*.031+.02*Math.sin(t*.24+i));
+      const depth=depth0*(1-.12*Math.cos(a+.4));
+      let ox=count===1?.18*Math.sin(a):.66*Math.sin(a);
+      let oy=count===1?.02:(portrait?.51:.47)*Math.cos(a)+.026*Math.sin(2*a);
+      // Portrait albums use three drifting latitudes, leaving a full touch target between centres.
+      const crowded=portrait&&count>=6;
+      if(crowded){
+        const row=i%3, col=Math.floor(i/3), slots=Math.ceil((count-row)/3);
+        const lane=col-(slots-1)/2;
+        ox=lane*.59+.073*Math.sin(a+row*2.1);
+        oy=(1-row)*.449+.063*Math.cos(a+col*1.47)+.025*lane;
+      }
+      if(item.ox===undefined){item.ox=ox;item.oy=oy;}
+      item.ox+=(ox-item.ox)*fade;item.oy+=(oy-item.oy)*fade;
+      onPlane(item.ox,item.oy,depth,orbit);
+      root.position.copy(tree).lerp(orbit,blend);
+      root.position.y+=motion?0:Math.sin(blend*Math.PI)*(.22+i%3*.09);
+      root.position.lerp(hero,travel);
+      root.quaternion.copy(quat);
+      const avail=heightAt(depth),dense=count>5,heroH=heightAt(focusDepth);
+      const orbitSize=Math.min(avail*(crowded?.139:dense?.115:.214)/h,avail*camera.aspect*(crowded?.251:dense?.175:portrait?.31:.234)/w);
+      const heroSize=Math.min(heroH*.68/h,heroH*camera.aspect*(portrait?.88:.79)/w);
+      const treeSize=heightAt(depth0)*.075;
+      const rest=treeSize+(orbitSize-treeSize)*blend;
+      root.scale.setScalar((rest+(heroSize-rest)*travel)*(1+.075*u.hover.value*(1-travel)));
+      // Photo depth changes only as a rigid plane. No guessed facial depth maps.
+      const lean=(motion?0:1)*blend*(1-travel);
+      root.rotation.setFromQuaternion(quat);
+      root.rotateY(Math.sin(a)*.16*lean);
+      root.rotateZ(.03*Math.sin(a+i)*lean);
+      const m=smoothstep(open,.045,.55),s=item.brightness;
+      u.time.value=motion?0:t+i*2.67;u.focus.value=f;u.opened.value=open;
+      u.power.value=(1-m)*s;u.strength.value=s*m;
+      star.visible=u.power.value>.001;star.renderOrder=80;
+      star.scale.setScalar(1+.13*u.hover.value);
+      const fine=f>.17&&!low;
+      data.geom.setDrawRange(0,fine?data.n:data.coarse);
+      u.pitch.value=data.step*(fine?1:2);
+      print.visible=f>.43;cloud.visible=m>.001&&f<.999;
+      cloud.renderOrder=chosen?90:81;print.renderOrder=chosen?91:82;
+      root.visible=s>.004;
+      if(f<.42&&item.high&&!chosen){
+        u.original.value=item.thumb;item.high.dispose();item.high=null;
       }
     });
   }
-  function pick(point) {
-    camera.updateMatrixWorld();layer.updateMatrixWorld(true);ray.setFromCamera(point,camera);
-    const hit=ray.intersectObjects(surfaces,false).find(hit=>hit.object.parent.visible);
-    if(!hit)return false;
-    const index=surfaces.indexOf(hit.object);
-    if(!entries[index].root.visible)return false;
-    return focus(index);
+  function hit(point){
+    if(!point||selected>=0)return -1;
+    camera.updateMatrixWorld();layer.updateMatrixWorld(true);
+    ray.setFromCamera(point,camera);
+    let nearest=Infinity,index=-1;
+    entries.forEach(({root,star,print},i)=>{
+      if(!root.visible)return;
+      const p=temp.copy(root.position).project(camera);
+      if(p.z<0||p.z>1)return;
+      const d=Math.hypot((point.x-p.x)*innerWidth*.5,(point.y-p.y)*innerHeight*.5);
+      if(d<nearest&&(d<22||(!star.visible&&ray.intersectObject(print,false).length))){
+        nearest=d;index=i;
+      }
+    });
+    return index;
   }
-  function destroy(item) {
+  function hover(point){hovered=hit(point);return hovered>=0;}
+  function pick(point){return focus(hit(point));}
+  function destroy(item){
     item.alive=false;layer.remove(item.root);
-    const materials=new Set();
-    item.root.traverse(m=>{if(m.isMesh){m.geometry.dispose();materials.add(m.material);}});
-    materials.forEach(m=>m.dispose());
-    item.thumb.dispose();item.high?.dispose();
-    item.source=null;item.file=null;
+    for(const obj of item.root.children){obj.geometry.dispose();obj.material.dispose();}
+    item.thumb.dispose();item.high?.dispose();item.source=null;item.file=null;
   }
-  function remove(index=selected) {
-    if(!Number.isInteger(index)||index<0||index>=entries.length)return false;
-    const [item]=entries.splice(index,1);surfaces.splice(index,1);destroy(item);
+  function remove(index=selected){
+    if(!Number.isInteger(index)||!entries[index])return false;
+    const [item]=entries.splice(index,1);destroy(item);hovered=-1;
     if(index===selected)selected=-1;else if(index<selected)selected--;
     return true;
   }
-  function clear() {
-    generation++;selected=-1;entries.forEach(destroy);entries.length=0;surfaces.length=0;
+  function clear(){
+    epoch++;selected=hovered=-1;entries.forEach(destroy);entries.length=0;
   }
-  function dispose() {dead=true;clear();scene.remove(layer);}
-  return {add,addDemo,update,pick,focus,back,next,remove,clear,dispose,
-    get demoOnly(){return entries.length>0 && entries.every(item=>!item.file);},
+  function dispose(){dead=true;clear();scene.remove(layer);}
+  function setLow(value){low=!!value;}
+  return {add,addDemo,update,pick,hover,focus,back,next,remove,clear,dispose,setLow,
+    get demoOnly(){return entries.length>0&&entries.every(item=>!item.file);},
     get count(){return entries.length;},get selected(){return selected;}};
 }
