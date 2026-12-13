@@ -127,14 +127,7 @@ async function decodePhoto(file) {
 // A moving tide shared by the grain and the continuous photographic core.
 const field = `
   uniform float focus, time;
-  float edge(vec2 p){
-    float y=p.y+.105*sin(4.*p.x+time*.65)+.044*sin(11.*p.x-2.*p.y-time);
-    return length(vec2(.89*p.x,y))+.045*sin(19.*y+4.*p.x+time)+.025*sin(39.*p.x-21.*y-time);
-  }
-  float printAt(vec2 p){
-    float front=.64+.49*focus+.78*pow(focus,5.);
-    return 1.-smoothstep(front-.22,front+.16,edge(p));
-  }`;
+  float edge(vec2 p){return max(abs(p.x),abs(p.y));}`;
 const planeVertex = `
   varying vec2 p;
   void main(){ p=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`;
@@ -144,28 +137,28 @@ const photoFragment = field+`
   uniform float strength;
   void main(){
     vec4 c=mix(texture2D(preview,p*.5+.5),texture2D(original,p*.5+.5),detail);
-    gl_FragColor=vec4(c.rgb,c.a*printAt(p)*strength);
+    gl_FragColor=vec4(c.rgb,c.a*strength);
   }`;
 const particleVertex = field+`
   attribute vec4 sampleColor;
   attribute vec3 seed;
-  uniform float opened, strength, pitch, canvasHeight, hover, calm;
+  uniform float velocity,opened, strength, pitch, canvasHeight, hover, calm;
   varying vec4 tint;
   void main(){
     vec2 q=uv*2.-1.;
     float rank=edge(q);
     float ripple=.5+.5*sin(seed.z*68.+time*1.8);
-    float fringe=smoothstep(.48,1.14,rank);
+    float fringe=smoothstep(.62,1.,rank);
     float release=1.-smoothstep(.02,.95,focus);
     float freeDust=release*fringe;
     float tension=1.-smoothstep(.02,.81,opened);
     float scattered=calm*(tension+freeDust);
     float lane=floor(seed.x*7.)/7.;
     float tide=.5+.5*sin(time*.93+lane*6.28+seed.y*2.);
-    float wind=sign(q.x+.14*sin(q.y*5.))*scattered*(.06+seed.y*seed.y*(.57+.59*tide));
+    float wind=sign(q.x+.14*sin(q.y*5.))*scattered*(.06+seed.y*seed.y*(.48+.42*tide));
     vec3 pos=position;
-    pos.x+=wind;
-    float stream=.125*sin(4.*pos.x+time*.67+lane)+.35*pos.x*(lane-.28)+.09*sin(7.*lane+time*.46);
+    pos.x+=wind-.26*velocity*freeDust;
+    float stream=.145*sin(4.*pos.x+time*.67+lane+velocity*.45)+.35*pos.x*(lane-.28)+.09*sin(7.*lane+time*.46);
     pos.y=mix(pos.y,stream,smoothstep(.015,.24,abs(wind))*.987)+scattered*(seed.z-.5)*.026;
     pos.z+=scattered*(seed.z-.5)*.21;
     vec4 view=modelViewMatrix*vec4(pos,1.);
@@ -180,8 +173,8 @@ const particleVertex = field+`
     vec3 glow=mix(vec3(.64,.82,1.),vec3(1.,.86,.59),seed.y);
     vec3 color=sampleColor.rgb*(1.+.17*(1.-focus)+.12*hover)+(.042+.023*ripple)*(1.-focus);
     color=mix(color,glow,spark);
-    float density=1.-freeDust*(.76+.16*seed.y);
-    float alpha=sampleColor.a*strength*density*(1.-printAt(q));
+
+    float alpha=sampleColor.a*strength*fringe*release*(.18+.72*seed.x)*smoothstep(.04,.19,abs(wind));
     tint=vec4(color,alpha*mix(.48+.52*light,1.,smoothstep(.1,.83,opened)));
   }`;
 const particleFragment=`
@@ -264,11 +257,11 @@ export function createPhotos(THREE,scene,camera,{low=false,motion=false,variant=
   function addImage(source,file){
     const ratio=(source.naturalWidth||source.width)/(source.naturalHeight||source.height);
     const w=Math.min(1,ratio),h=Math.min(1,1/ratio),root=new THREE.Group();
-    const thumb=texture(source,448);
-    const data=sample(THREE,thumb.image,w,h,low?166:256);
+    const thumb=texture(source,low?640:960);
+    const data=sample(THREE,thumb.image,w,h,low?110:166);
     const uniforms={};
     for(const [name,value] of Object.entries({
-      time:0,focus:0,opened:0,strength:0,pitch:0,canvasHeight:0,hover:0,calm:motion?0:1,
+      velocity:0,time:0,focus:0,opened:0,strength:0,pitch:0,canvasHeight:0,hover:0,calm:motion?0:1,
       variant:variant==='A'?0:1,preview:thumb,detail:0,original:thumb,power:0
     })) uniforms[name]={value};
     function material(vertexShader,fragmentShader){
@@ -347,7 +340,7 @@ export function createPhotos(THREE,scene,camera,{low=false,motion=false,variant=
     entries.forEach((item,i)=>{
       const {w,h,root,cloud,print,star,uniforms:u,data}=item;
       const chosen=i===selected;
-      const fade=motion?1:1-Math.exp(-step*8);
+      const fade=motion?1:1-Math.exp(-step*5);
       item.age+=step;
       item.brightness+=((!hide&&(selected<0||chosen)?1:0)-item.brightness)*fade;
       item.phase=clamp(item.phase+(chosen?1:-1)*step/(motion?.16:chosen?2.04:1.46),0,1);
@@ -363,31 +356,31 @@ export function createPhotos(THREE,scene,camera,{low=false,motion=false,variant=
       item.distance??=1;item.distance+=((side?.98:.78)-item.distance)*fade;
       const depth=depth0*item.distance;
       const laneIndex=Math.floor((delta-2)/2),laneSign=delta%2?1:-1;
-      const ox=side===2?(portrait?laneSign*(.76-.06*laneIndex):-.4+.4*laneIndex):side*(portrait?.38:.74)+.025*Math.sin(a);
-      const oy=side===2?(portrait?-.28+.28*laneIndex:laneSign*.62):side*(portrait?-.47:.16)+.028*Math.cos(a);
+      const ox=side===2?(portrait?laneSign*(.76-.06*laneIndex):-.4+.4*laneIndex):side*(portrait?.31:.754)+.025*Math.sin(a);
+      const oy=side===2?(portrait?-.28+.28*laneIndex:laneSign*.62):side*(portrait?-.53:.16)+.028*Math.cos(a);
       item.weight??=side===2?0:side?.48:1;
       item.weight+=((side===2?0:side?.48:1)-item.weight)*fade;
       if(item.ox===undefined){item.ox=ox;item.oy=oy;}
-      item.ox+=(ox-item.ox)*fade;item.oy+=(oy-item.oy)*fade;
+      u.velocity.value=clamp(ox-item.ox,-1,1);item.ox+=(ox-item.ox)*fade;item.oy+=(oy-item.oy)*fade;
       onPlane(item.ox,item.oy,depth,orbit);
       root.position.copy(tree).lerp(orbit,blend);
       root.position.y+=motion?0:Math.sin(blend*Math.PI)*(.22+i%3*.09);
       root.position.lerp(hero,travel);
       root.quaternion.copy(quat);
       const avail=heightAt(depth),heroH=heightAt(focusDepth);
-      const size=Math.min(avail*(side===2?.041:side?.21:portrait?.33:.54)/h,avail*camera.aspect*(side===2?.052:side?.24:portrait?.94:.55)/w);
+      const size=Math.min(avail*(side===2?.041:side?(portrait?.146:.209):portrait?.322:.51)/h,avail*camera.aspect*(side===2?.052:side?(portrait?.30:.188):portrait?.85:.49)/w);
       item.size??=size;item.size+=(size-item.size)*fade;
       const orbitSize=item.size;
       const heroSize=Math.min(heroH*.68/h,heroH*camera.aspect*(portrait?.88:.79)/w);
       const treeSize=heightAt(depth0)*.075;
       const rest=treeSize+(orbitSize-treeSize)*blend;
-      root.scale.setScalar((rest+(heroSize-rest)*travel)*(1+.075*u.hover.value*(1-travel)));
+      root.scale.setScalar((rest+(heroSize-rest)*travel)*(1+.025*u.hover.value*(1-travel)));
       // Photo depth changes only as a rigid plane. No guessed facial depth maps.
       const lean=(motion?0:1)*blend*(1-travel);
       root.rotation.setFromQuaternion(quat);
-      root.rotateY(Math.sin(a)*.16*lean);
-      root.rotateZ(.03*Math.sin(a+i)*lean);
-      const m=smoothstep(open,.045,.55),s=item.brightness;
+      root.rotateY(Math.sin(a)*(side?.105:.023)*lean);
+      root.rotateZ(.009*Math.sin(a+i)*lean);
+      const m=smoothstep(open,.16,.89),s=item.brightness;
       u.time.value=motion?0:t+i*2.67;u.focus.value=f;u.opened.value=open;
       u.power.value=(1-m+m*(1.-smoothstep(item.weight,0,.34))*.56)*s;u.strength.value=s*m*item.weight;
       star.visible=u.power.value>.001;star.renderOrder=80;
@@ -395,7 +388,7 @@ export function createPhotos(THREE,scene,camera,{low=false,motion=false,variant=
       u.pitch.value=data.step;
       u.detail.value+=((item.high&&chosen?1:0)-u.detail.value)*fade;
       print.visible=cloud.visible=u.strength.value>.001;
-      cloud.renderOrder=chosen?90:81;print.renderOrder=chosen?91:82;
+      cloud.renderOrder=77;print.renderOrder=chosen?91:side?82:85;
       root.visible=s>.004;
       if(!chosen&&f===0&&item.high&&u.detail.value<.01){
         u.detail.value=0;u.original.value=item.thumb;item.high.dispose();item.high=null;
@@ -436,7 +429,7 @@ export function createPhotos(THREE,scene,camera,{low=false,motion=false,variant=
   }
   function dispose(){dead=true;clear();scene.remove(layer);}
   function setLow(value){low=!!value;}
-  return {shift,get active(){return active;},add,addDemo,update,pick,hover,focus,back,next,remove,clear,dispose,setLow,
+  return {giftIndex:id=>entries.findIndex(e=>e.file?.giftId===id),get giftIds(){return entries.map(e=>e.file?.giftId).filter(Boolean)},get currentGift(){return entries[selected]?.file?.giftId},shift,get active(){return active;},add,addDemo,update,pick,hover,focus,back,next,remove,clear,dispose,setLow,
     get demoOnly(){return entries.length>0&&entries.every(item=>!item.file);},
     get count(){return entries.length;},get selected(){return selected;}};
 }

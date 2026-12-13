@@ -1,3 +1,4 @@
+import {tone} from './studio.js';
 import {mountGift} from './gift.js';
 import {winter} from './winter.js';
 import * as THREE from '../vendor/three/core/three.module.js';
@@ -28,7 +29,7 @@ function run(){
   renderer.setClearColor(0,0);
   const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(53,1,.1,100);
   camera.position.z=9;camera.updateMatrixWorld();
-  let art=createArt(THREE,scene,theme,low);
+  let style={},art=createArt(THREE,scene,theme,low);
   const score=createScore(),variant=params.get('variant')==='A'?'A':'B';body.dataset.variant=variant;
 
   const motion=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -38,20 +39,25 @@ function run(){
   let elapsed=0,previous=performance.now(),frame=0,sequence=0,demo=false;
   let pointer=null,moved=false;
   body.dataset.edition='solstice';
-  const gift=mountGift(THREE,scene,camera,say,()=>{cancelDemo();setForm('tree');},()=>score.cue('star'),motion);
-  const gesture=createGesture((state,msg)=>{pressed('gesture',state!=='off');say(msg);},(pose,hand)=>{
+  const gift=mountGift(THREE,scene,camera,say,()=>{cancelDemo();setForm('tree');},()=>score.cue('star'),motion,{photos,sync,galaxy:()=>setForm('galaxy'),apply:d=>{
+    style={...d};art.dispose();art=createArt(THREE,scene,theme,low,style);
+    body.dataset.structure=d.body;body.style.setProperty('--skyFilter',tone(d));
+  }});
+  const gesture=createGesture((state,msg)=>{pressed('gesture',state!=='off');say(msg);},(pose,hand)=>{if(gift.open)return;
     cancelDemo();
     if(pose==='focus'){
       if(photos.selected>=0)photos.next(1);
-      else if(form==='tree'&&gift.pick(e.clientX,e.clientY))return;
+      else if(form==='tree'&&!transition&&gift.pick((1-hand[8].x)*innerWidth,hand[8].y*innerHeight))return;
       else if(!photos.pick({x:1-2*hand[8].x,y:1-2*hand[8].y}) && photos.count)photos.focus(photos.active);
     }else setForm(pose);
     sync();
-  },delta=>{cancelDemo();targetRotation+=delta;});
+  },delta=>{if(gift.open)return;cancelDemo();targetRotation+=delta;});
   function sync(){
     const mode=photos.selected>=0?'focus':form;
     body.dataset.mode=mode;
-    $('.tree-copy').textContent=photos.count?'轻点金色星光，唤醒回忆':motion?'拖动旋转  ·  添加照片':'轻触夜空放烟花  ·  拖动旋转';
+    const tag=document.querySelector('#originLabel')||document.body.appendChild(document.createElement('small'));
+    tag.id='originLabel';tag.textContent=photos.currentGift?'云端赠照':photos.demoOnly?'演示照片':'本机照片';
+    $('.tree-copy').textContent=photos.count?'光环看照片 · 星芒拆礼物':motion?'拖动旋转  ·  添加照片':'轻触夜空放烟花  ·  拖动旋转';
     $('.upload').lastChild.textContent=photos.count&&!photos.demoOnly?'添加照片 · '+photos.count+'/9':'添加照片';
     pressed('tree',mode==='tree');pressed('galaxy',mode==='galaxy');pressed('quality',low);
     $('.galaxy-copy').textContent=photos.count?'左右滑动切换 · 轻点看清回忆':'添加照片，在星河中浏览回忆。';
@@ -61,7 +67,7 @@ function run(){
     const w=innerWidth,h=innerHeight,portrait=w<=700 && h>w;
     camera.aspect=w/h;
     camera.fov=portrait?THREE.MathUtils.radToDeg(2*Math.atan(Math.max(5.25,2.12*h/w)/9)):53;
-    camera.setViewOffset(w,h,-w*(portrait?0:.155)*(1-pan),-h*(portrait?.032:-.018)*(1-pan),w,h);
+    camera.setViewOffset(w,h,-w*(portrait?0:.155)*(1-pan),-h*(portrait?(body.classList.contains('designing')?-.22:.032):-.018)*(1-pan),w,h);
     camera.updateProjectionMatrix();
   }
   function resize(){
@@ -114,12 +120,12 @@ function run(){
       case 'immerse':settings.hidden=true;pressed('settings',false);body.classList.toggle('immersive');pressed(name,body.classList.contains('immersive'));break;
       case 'settings':settings.hidden=!settings.hidden;pressed(name,!settings.hidden);break;
       case 'demo':await startDemo();break;
-      case 'quality':low=!low;photos.setLow(low);art.dispose();art=createArt(THREE,scene,theme,low);resize();say(low?'已切换到低画质':'已切换到标准画质');break;
+      case 'quality':low=!low;photos.setLow(low);art.dispose();art=createArt(THREE,scene,theme,low,style);resize();say(low?'已切换到低画质':'已切换到标准画质');break;
       case 'back':photos.back();break;
       case 'next':photos.next(1);break;
       case 'prev':photos.next(-1);break;
-      case 'remove':photos.remove();say('已移除当前照片');break;
-      case 'clear':if(photos.count && confirm('清空本次体验中的所有照片？')){photos.clear();say('照片已清空');}break;
+      case 'remove':if(photos.currentGift){await gift.forget(photos.currentGift);break}photos.remove();say('已移除当前照片');break;
+      case 'clear':if(photos.count && confirm('清空本次浏览的照片？云端收藏不删除，下次同步会恢复。')){photos.clear();say('照片已清空');}break;
     }
     sync();
   }
@@ -154,6 +160,7 @@ function run(){
     if(moved&&Math.abs(swipe)>48&&photos.count){if(photos.selected>=0)photos.next(Math.sign(swipe));else if(form==='galaxy')photos.shift(Math.sign(swipe));sync();}
     if(!moved){
       if(photos.selected>=0)photos.back();
+      else if(form==='tree'&&!transition&&gift.pick(e.clientX,e.clientY))return;
       else if(!photos.pick({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2}) ) {if(body.classList.contains('immersive'))act('immerse');else if(form==='tree'&&!transition&&!motion){weather.fire(e.clientX,e.clientY,elapsed);score.cue('fire');}}
       sync();
     }
@@ -188,10 +195,10 @@ function run(){
     const dest=selected||demo||body.classList.contains('immersive')?1:blend;
     pan+=(dest-pan)*gain;
     const glide=motion?0:Math.sin(Math.PI*blend);
-    const dolly=9+(motion?0:.72*glide+.41*blend-.48*dim+.52*Math.exp(-elapsed*1.25));
+    const dolly=(body.classList.contains('designing')&&innerWidth<701?14:9)+(motion?0:.72*glide+.41*blend-.48*dim+.52*Math.exp(-elapsed*1.25));
     camera.position.z+=(dolly-camera.position.z)*(1-Math.exp(-dt*3.4));
     layout();
-    if(!motion && !selected && !pointer)targetRotation+=dt*(demo?.13:.048);
+    if(!motion && !selected && !pointer && !gift.open)targetRotation+=dt*(demo?.13:.048);
     rotation+=(targetRotation-rotation)*gain;
     const time=motion?0:elapsed;
     const prelude=demo&&elapsed<openingUntil;

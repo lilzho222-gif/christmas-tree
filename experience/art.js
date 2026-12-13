@@ -10,12 +10,20 @@ function seeded(s) {
 }
 const blendColor = (a,b,p) => a.map((n,i) => n*(1-p) + b[i]*p);
 const times = (color,k) => color.map(n=>n*k);
-export function createArt(THREE, scene, theme='A', low=false) {
+export function createArt(THREE, scene, theme='A', low=false,design={}) {
   const alt=new URLSearchParams(location.search).get('variant')==='A';
   const P = {...(PALETTES[theme]||PALETTES.A), needles:alt?[[.025,.088,.14],[.09,.24,.37],[.44,.68,.84]]:[[.044,.10,.18],[.17,.36,.49],[.75,.89,.99]],gold:[1.,.74,.43],bright:[1.,.94,.8],baubles:[[.7,.86,1],[.9,.95,1],[.96,.77,.53]]};
   const random = seeded(298371), gauss = () => (random()+random()+random()+random()-2);
   const root = new THREE.Group(), foliage = new THREE.Group();
   scene.add(root); root.add(foliage);
+  if(design.palette)Object.assign(P,PALETTES[design.palette===1?'C':'B']);
+  if(design.palette===1)P.needles=[[.19,.053,.08],[.51,.19,.20],[1,.73,.61]];
+  if(design.custom){
+    const tone=[1,3,5].map(i=>parseInt(design.tint.slice(i,i+2),16)/255);
+    const peak=Math.max(.08,...tone),lit=tone.map(n=>.12+.82*n/peak);
+    P.needles=[times(lit,.17),times(lit,.5),blendColor(lit,[1,1,1],.38)];
+    P.gold=blendColor(lit,[1,.87,.67],.45);P.baubles=[lit,P.gold,P.bright];
+  }
   const u = {lift:{value:0},album:{value:0},style:{value:alt?0:1}, rotation:{value:0}, t:{value:0}, morph:{value:0}, dim:{value:0}, screen:{value:650} };
   const points = {position:[], destination:[], tint:[], starSize:[], phase:[], kind:[]};
   const strokes = {position:[],tint:[]};
@@ -115,6 +123,15 @@ export function createArt(THREE, scene, theme='A', low=false) {
         gl_Position=projectionMatrix*v;
       }`,
     fragmentShader:'varying vec3 c; uniform float morph,dim; void main(){gl_FragColor=vec4(c,(1.-smoothstep(.15,.55,morph))*(1.-.97*dim));}'});
+  function sculpt(arr){
+    if(!design.body)return;
+    for(let i=0;i<arr.length;i+=3){
+      const f=profile(design.body,arr[i+1]);arr[i]*=f;arr[i+2]*=f;
+    }
+  }
+  sculpt(strokes.position);sculpt(points.position);
+  const light=[1,.73,1.18][design.light||0];
+  if(design.light)for(let i=0;i<points.starSize.length;i++)points.starSize[i]*=light;
   const lines=new THREE.LineSegments(geom(strokes,{position:3,tint:3}),strokeMat);
   foliage.add(lines);
   const dustMat=new THREE.ShaderMaterial({uniforms:u,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
@@ -221,6 +238,7 @@ void main(){
     anchors.push(node.q[0],node.q[1]-.035,node.q[2]);
     ballTints.push(...P.baubles[i%P.baubles.length]); radii.push(.032+random()**1.4*.064);
   }
+  sculpt(anchors);
   const beads=new THREE.InstancedBufferGeometry();
   if(spheres.index)beads.index=spheres.index;
   for(const name of ['position','normal']) beads.setAttribute(name,spheres.getAttribute(name));
@@ -245,8 +263,8 @@ void main(){
   const star=new THREE.Group();
   star.position.y=2.81; root.add(star);
   const face=[],tints=[];
-  for(const side of [1,-1]) for(let i=0;i<10;i++) {
-    const edge=k=>{const a=Math.PI/2+k*Math.PI/5,r=k%2?.126:.322;return [r*Math.cos(a),r*Math.sin(a),0];};
+  for(const side of [1,-1]) for(let i=0;i<([10,16,8][design.top||0]);i++) {
+    const edge=k=>{const a=Math.PI/2+k*Math.PI/[5,8,4][design.top||0],r=k%2?(design.top?.091:.126):design.top===1&&k%4?.227:.322;return [r*Math.cos(a),r*Math.sin(a),0];};
     const p=edge(i),q=edge(i+1);
     const col=blendColor(P.gold,P.bright,i%2?.93:.12);
     face.push(0,0,side*.105,...(side===1?p:q),...(side===1?q:p));
@@ -319,3 +337,5 @@ void main(){
     dispose(){scene.remove(root,silk);for(const resource of resources)resource.dispose();}
   };
 }
+
+export function profile(body,y){const p=Math.max(0,Math.min(1,(2.81-y)/5.8));return body===1?.76+.46*Math.sin(Math.PI*p)+.07*Math.sin(p*29):body===2?.62+.29*p+.05*Math.cos(p*23):1}

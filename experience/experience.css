@@ -189,3 +189,62 @@ body:not([data-mode=tree]) .gift,.edition{display:none}
 .wishflight{position:fixed;inset:0;pointer-events:none;z-index:30}
 
 .letter button:disabled{opacity:.6;cursor:wait}
+body:before{filter:var(--skyFilter,none)}
+body[data-mode=tree] .edition.named{display:flex;max-width:270px;overflow-wrap:anywhere;margin:auto;letter-spacing:.12em}
+.letter{width:min(94vw,450px);max-height:93dvh;border-radius:18px;background:radial-gradient(ellipse at 50% -15%,#294363,#0c1b32 55%,#071326);padding:24px 28px;scrollbar-width:thin}
+.letter h2{font-family:Georgia,"Songti SC",serif;font-weight:500;overflow-wrap:anywhere;margin:6px 0 12px}
+.letter input,.letter select,.letter textarea,.letter .primary{border-radius:9px}
+.letter button:hover,.letter a:hover{filter:brightness(1.22)}
+.letter img{display:block;margin:auto;max-width:100%;max-height:43dvh;object-fit:contain;border-radius:5px}
+.letter a{color:#f9dcac}
+.letter .pals,.shelf{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.letter .pals button{font-size:12px;color:#e9eef9;padding:3px 0 6px;border-radius:14px;border:1px solid transparent}
+.letter .pals button[aria-pressed=true],.letter .pals button:hover{background:#ffffff10;border-color:#efcf92}
+.pal{display:block;width:54px;height:54px;margin:auto;filter:drop-shadow(0 4px 6px #010a1888)}
+.eyes{transform-origin:center;transform-box:fill-box;animation:blink 5s infinite}
+.pals button[aria-pressed=true] .pal,.parcel .pal{animation:bob 2.6s ease-in-out infinite}
+@keyframes blink{0%,92%,98%,100%{transform:scaleY(1)}95%{transform:scaleY(.07)}}
+@keyframes bob{50%{transform:translateY(-4px) rotate(-3deg)}}
+.prompt,.pair,.choices,.moods,.fields label{display:flex;gap:8px;align-items:center}
+.letter .prompt select,.letter .moods select{width:auto;flex:1}
+.letter .pair input{min-width:0;flex:1}
+.attach{color:#ffdfa4;cursor:pointer;font-size:14px;padding:12px 2px}
+.letter .hint{text-align:left;font-size:13px;line-height:1.5;padding:4px 0;color:#eed5ad}
+.letter .fine{font-size:12px;margin:6px 0 0;color:#afc3da}
+.parcel{text-align:center;animation:arrive .42s ease both}
+.parcel .pal{width:92px;height:92px;margin:8px auto 20px}
+.parcel .pal:only-child{width:170px;height:170px}
+.parcel p{font-size:18px;color:#fff2de;line-height:1.85}
+@keyframes arrive{from{opacity:0;transform:translateY(12px)}}
+.letter.opening{border:none;background:none;box-shadow:none;text-align:center}
+.opening h2,.opening small{visibility:hidden}
+.unfold,.returning{font:44px Georgia;color:#ffdda0;text-shadow:0 0 24px #ffbb59}
+.unfold{animation:incoming .52s ease-out both}
+@keyframes incoming{0%{transform:translate(var(--fromX),var(--fromY)) scale(.4)}75%{transform:scale(1.5);text-shadow:0 0 35px white,55px 0 12px #ffe299,-55px 0 12px #ffe299}}
+.returning{position:fixed;top:50%;left:50%;pointer-events:none;z-index:55}
+.skip{position:fixed;bottom:12%;left:50%;z-index:55;transform:translateX(-50%);color:white;background:#07162f;padding:12px 24px}
+.studio{margin:auto auto auto 3vw;width:min(40vw,416px);padding:20px}
+.letter.studio::backdrop{background:none;backdrop-filter:none}
+.designing .chrome{visibility:hidden}
+.fields label{font-size:14px;margin:3px 0}
+.fields select{flex:1;padding:5px;margin:0}
+.fields input[type=checkbox]{width:22px;height:22px;accent-color:#f8daa0;margin:0}
+.fields input[type=color]{width:54px;height:35px;padding:2px}
+summary{cursor:pointer;padding:10px 0;color:#dceafd}
+#originLabel{display:none}
+body[data-mode=focus]:not(.show):not(.immersive) #originLabel{display:block;position:fixed;top:10%;left:50%;transform:translateX(-50%);color:#cedbed;pointer-events:none}
+@media(max-width:700px){
+ .letter{padding:18px;max-height:94dvh}
+ .letter.studio{margin:auto auto 0;width:100vw;max-height:48dvh;border-radius:18px 18px 0 0}
+ .letter .primary{margin-top:8px}
+ .letter .pal{width:47px;height:47px}
+ .parcel .pal{width:82px;height:82px}
+ body[data-mode=tree] .edition.named{display:none}
+ .studio h2,.studio small{display:none}
+ .studio [aria-label=公开树名]{width:82%;margin:0}
+}
+@media(prefers-reduced-motion:reduce){.letter *{animation:none!important}}
+
+
+.letter.opening{overflow:visible}
+@media(max-width:700px){body[data-mode=tree] .edition.named{display:none}}
