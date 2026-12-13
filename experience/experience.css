@@ -248,3 +248,30 @@ body[data-mode=focus]:not(.show):not(.immersive) #originLabel{display:block;posi
 
 .letter.opening{overflow:visible}
 @media(max-width:700px){body[data-mode=tree] .edition.named{display:none}}
+
+.wishbar{display:flex;align-items:center;gap:16px;margin:18px auto 0;justify-content:center;pointer-events:auto}
+.wishbar button,.shareTree{font-size:14px;color:#ffe5b6;min-height:44px;white-space:nowrap;letter-spacing:.04em;pointer-events:auto}
+.wishbar button:nth-child(2){border-bottom:1px solid #f0c67a}
+.wishbar button:hover,.shareTree:hover{color:white}
+.shareTree{margin-left:12px}
+.mast .tools{margin-left:auto}
+body:not([data-mode=tree]) .wishbar,.readingMail .cover,.letter img[hidden]{display:none}
+.letter img.attached{width:44px;height:44px}
+.letter.reading{margin:auto auto auto 6vw;width:min(37vw,446px);background:linear-gradient(140deg,#122744ed,#07192cd9);box-shadow:0 20px 80px #03091888}
+.letter.reading::backdrop{background:linear-gradient(90deg,#010a1d55,transparent);backdrop-filter:none}
+.mailNav{display:flex;justify-content:space-between;border-top:1px solid #efd8b12b;margin-top:12px}
+.letter.reading .parcel{touch-action:pan-y}
+@media(max-width:700px){
+ .wishbar{position:fixed;bottom:calc(var(--edge) + 57px);left:50%;transform:translateX(-50%);gap:18px;padding:0 14px;background:linear-gradient(90deg,transparent,#030c1fbe 14% 86%,transparent)}
+ .wishbar button,.shareTree{font-size:13px}
+ .shareTree{margin-left:4px}
+ .mast .tool{width:clamp(32px,9.8vw,40px)}
+ .letter.reading{margin:auto auto 4vh;width:94vw;max-height:76dvh}
+ .letter.reading img{max-height:34dvh}
+ .letter.studio input[hidden]{display:none}
+}
+@media(max-height:520px) and (orientation:landscape){.wishbar{margin:0;gap:10px}.wishbar button{font-size:12px}}
+
+.letter .attached[hidden]{display:none}
+.letter .parcel{touch-action:pan-y}
+body.readingMail .foot{visibility:hidden;opacity:0}

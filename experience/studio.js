@@ -4,15 +4,15 @@ const options={body:['树形','雪松','圆冠','细杉'],palette:['色调','冰
 const combinations=[[0,0,0,0,0],[1,1,1,1,1],[2,2,2,2,2],[0,1,2,0,1],[1,0,1,2,0],[0,2,1,1,2]];
 const moods=[[1,3],[4,1],[3,0],[5,4],[2,5]];
 export const tone=d=>['none','grayscale(.84) sepia(.62) hue-rotate(301deg) saturate(1.7)','hue-rotate(34deg) brightness(.68)'][d.sky];
-export function studio({design,frame,add,area,panel,preview,publish}){
+export function studio({design,guest,frame,add,area,panel,preview,publish}){
  let d={...design},history=[],locks=new Set(),last=-1;
  frame('装扮圣诞树',`<input maxlength="24" aria-label="公开树名" placeholder="公开树名"><div class="choices"></div>
  <details><summary>自由创作 · 勾选锁定</summary><div class="fields"></div></details>
  <div class="moods"><select aria-label="氛围"><option>浪漫</option><option>可爱</option><option>温暖</option><option>梦幻</option><option>神秘</option></select></div>
- <p>仅预览。保存后好友才能看到新主题和树名。</p>`);
+ <p>${guest?'仅本页预览，不会修改主人的设计。':'点击保存后，好友才能看到新主题和树名。'}</p>`);
  panel.classList.add('studio');document.body.classList.add('designing');
  const q=s=>area.querySelector(s);
- q('input').value=d.name;q('input').oninput=e=>d.name=e.target.value;
+ q('input').hidden=guest;if(guest)q('input').style.display='none';q('input').value=d.name;q('input').oninput=e=>d.name=e.target.value;
  const action=(el,text,fn)=>{const b=document.createElement('button');b.textContent=text;b.onclick=fn;el.append(b)};
  function paint(){
    for(const k in options)q('[data-option='+k+']').selectedIndex=d[k];
@@ -38,7 +38,7 @@ export function studio({design,frame,add,area,panel,preview,publish}){
  action(q('.moods'),'智能搭配',()=>{const pool=moods[q('.moods select').selectedIndex].filter(n=>n!==last);last=pool[Math.floor(Math.random()*pool.length)];preset(last,true)});
  add('撤销',()=>{if(history.length){d=history.pop();paint()}});
  add('恢复默认',()=>change(()=>{d={...defaults,name:d.name}}));
- add('保存并发布',()=>publish({...d,name:d.name.trim()||defaults.name}),'primary');paint();
+ add(guest?'应用到本页':'保存并发布',()=>publish({...d,name:d.name.trim()||defaults.name}),'primary');paint();
 }
 export async function card(T,d,url){
  const {default:QR}=await import('./qr.js');
