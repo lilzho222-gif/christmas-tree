@@ -16,7 +16,7 @@ export function createArt(THREE, scene, theme='A', low=false) {
   const random = seeded(298371), gauss = () => (random()+random()+random()+random()-2);
   const root = new THREE.Group(), foliage = new THREE.Group();
   scene.add(root); root.add(foliage);
-  const u = {album:{value:0},style:{value:alt?0:1}, rotation:{value:0}, t:{value:0}, morph:{value:0}, dim:{value:0}, screen:{value:650} };
+  const u = {lift:{value:0},album:{value:0},style:{value:alt?0:1}, rotation:{value:0}, t:{value:0}, morph:{value:0}, dim:{value:0}, screen:{value:650} };
   const points = {position:[], destination:[], tint:[], starSize:[], phase:[], kind:[]};
   const strokes = {position:[],tint:[]};
   const nodes = [];
@@ -120,7 +120,7 @@ export function createArt(THREE, scene, theme='A', low=false) {
   const dustMat=new THREE.ShaderMaterial({uniforms:u,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
     vertexShader:`attribute vec3 destination,tint;
 attribute float starSize,phase,kind;
-uniform float t,morph,screen,rotation,style,dim,album;
+uniform float lift,t,morph,screen,rotation,style,dim,album;
 varying vec3 c; varying float k,beat;
 void main(){
   vec3 tree=position;
@@ -302,6 +302,7 @@ void main(){
   return {
     update(t,blend,rotation=0,dim=0,album=false) {
       u.album.value=album?1:0;
+      u.lift.value+=((blend>u.morph.value?1:0)-u.lift.value)*.12;
       u.t.value=t;u.morph.value=blend;u.dim.value=dim;
       // Keep the spiral inclined to the viewer, including after full turns.
       u.rotation.value=rotation;

@@ -124,63 +124,63 @@ async function decodePhoto(file) {
   } finally { URL.revokeObjectURL(url); }
 }
 
-// Shared reveal front. A sweeps from left to right, B develops from the centre.
-// Both paths use the very same field for the stars and the final pixels.
+// A moving tide shared by the grain and the continuous photographic core.
 const field = `
-  uniform float focus, variant;
+  uniform float focus, time;
   float edge(vec2 p){
-    float r=length(p);
-    return mix(p.x*.5+.5, .46*max(abs(p.x),abs(p.y))+.38*r,variant);
+    float y=p.y+.105*sin(4.*p.x+time*.65)+.044*sin(11.*p.x-2.*p.y-time);
+    return length(vec2(.89*p.x,y))+.045*sin(19.*y+4.*p.x+time)+.025*sin(39.*p.x-21.*y-time);
   }
   float printAt(vec2 p){
-    float threshold=.53+.37*edge(p);
-    return smoothstep(threshold-.08,threshold+.08,focus);
+    float front=.64+.49*focus+.78*pow(focus,5.);
+    return 1.-smoothstep(front-.22,front+.16,edge(p));
   }`;
 const planeVertex = `
   varying vec2 p;
   void main(){ p=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`;
 const photoFragment = field+`
   varying vec2 p;
-  uniform sampler2D original;
+  uniform sampler2D original, preview; uniform float detail;
   uniform float strength;
   void main(){
-    vec4 c=texture2D(original,p*.5+.5);
+    vec4 c=mix(texture2D(preview,p*.5+.5),texture2D(original,p*.5+.5),detail);
     gl_FragColor=vec4(c.rgb,c.a*printAt(p)*strength);
   }`;
 const particleVertex = field+`
   attribute vec4 sampleColor;
   attribute vec3 seed;
-  uniform float time, opened, strength, pitch, canvasHeight, hover, calm;
+  uniform float opened, strength, pitch, canvasHeight, hover, calm;
   varying vec4 tint;
   void main(){
     vec2 q=uv*2.-1.;
-    float rank=edge(q), radius=length(q);
-    float rawEdge=max(abs(q.x),abs(q.y));
-    float fringe=smoothstep(.64,1.1,.61*rawEdge+.39*radius+.075*sin(q.x*11.+q.y*5.));
+    float rank=edge(q);
     float ripple=.5+.5*sin(seed.z*68.+time*1.8);
-    float flight=sin(3.141593*smoothstep(.0,.82,focus));
-    float freeDust=(1.-smoothstep(.35,.84,focus))*fringe;
-    float tension=1.-smoothstep(.04+.28*rank,.63+.23*rank,opened);
-    float scattered=calm*(tension+flight*(.09+.41*rank)+freeDust*.19);
-    float spin=seed.x*6.28318+scattered*(3.+seed.z)+time*.18;
+    float fringe=smoothstep(.48,1.14,rank);
+    float release=1.-smoothstep(.02,.95,focus);
+    float freeDust=release*fringe;
+    float tension=1.-smoothstep(.02,.81,opened);
+    float scattered=calm*(tension+freeDust);
+    float lane=floor(seed.x*7.)/7.;
+    float tide=.5+.5*sin(time*.93+lane*6.28+seed.y*2.);
+    float wind=sign(q.x+.14*sin(q.y*5.))*scattered*(.06+seed.y*seed.y*(.57+.59*tide));
     vec3 pos=position;
-    vec2 drift=vec2(cos(spin),sin(spin));
-    vec2 spiral=normalize(q+vec2(.0001))*.65+vec2(-q.y,q.x)*.62;
-    pos.xy+=scattered*(.06+.98*seed.y*seed.y)*(drift*.48+mix(vec2(-.75,.24),spiral,variant));
-    pos.z+=scattered*(seed.z-.5)*.6;
+    pos.x+=wind;
+    float stream=.125*sin(4.*pos.x+time*.67+lane)+.35*pos.x*(lane-.28)+.09*sin(7.*lane+time*.46);
+    pos.y=mix(pos.y,stream,smoothstep(.015,.24,abs(wind))*.987)+scattered*(seed.z-.5)*.026;
+    pos.z+=scattered*(seed.z-.5)*.21;
     vec4 view=modelViewMatrix*vec4(pos,1.);
     gl_Position=projectionMatrix*view;
     float scale=length(modelViewMatrix[0].xyz);
     float pixelsPerUnit=scale*.5*canvasHeight*projectionMatrix[1][1]/max(.1,-view.z);
     float size=pitch*pixelsPerUnit;
     float grain=(.83+.36*seed.z);
-    gl_PointSize=clamp(size*grain*(1.51-.34*flight),1.05,15.);
+    gl_PointSize=clamp(size*grain*(1.46-.87*freeDust),1.05,15.);
     float light=dot(sampleColor.rgb,vec3(.213,.715,.072));
     float spark=clamp(scattered*1.3,0.,1.)*smoothstep(.6,.99,seed.x)*(.5+.5*ripple);
     vec3 glow=mix(vec3(.64,.82,1.),vec3(1.,.86,.59),seed.y);
     vec3 color=sampleColor.rgb*(1.+.17*(1.-focus)+.12*hover)+(.042+.023*ripple)*(1.-focus);
     color=mix(color,glow,spark);
-    float density=1.-freeDust*(.66+.27*seed.y);
+    float density=1.-freeDust*(.76+.16*seed.y);
     float alpha=sampleColor.a*strength*density*(1.-printAt(q));
     tint=vec4(color,alpha*mix(.48+.52*light,1.,smoothstep(.1,.83,opened)));
   }`;
@@ -221,32 +221,29 @@ function raster(source,limit) {
   return canvas;
 }
 
-// Vertices hold the original unmodified sRGB bytes. An interleaved 2x2 lattice
-// gives the orbit a lower sample rate without reallocating geometry every frame.
+// Each grain uses a stable, jittered location in its source texel.
 function sample(THREE,source,w,h,limit) {
   const c=raster(source,limit),nx=c.width,ny=c.height,n=nx*ny;
   const rgba=c.getContext('2d').getImageData(0,0,nx,ny).data;
   const xyz=new Float32Array(n*3),uv=new Float32Array(n*2),color=new Uint8Array(n*4),seed=new Float32Array(n*3);
-  let index=0,state=15489,coarse=0;
+  let index=0,state=15489;
   const rand=()=>((state=Math.imul(state,1664525)+1013904223>>>0)/4294967296);
-  for(let parity=0;parity<4;parity++){
-    for(let y=parity>>1;y<ny;y+=2)for(let x=parity%2;x<nx;x+=2){
+  for(let y=0;y<ny;y++)for(let x=0;x<nx;x++){
       const src=4*(y*nx+x),j=index*3;
-      const u=(x+.5+.38*(rand()-.5))/nx,v=1-(y+.5+.38*(rand()-.5))/ny;
+      const u=(x+.5+.96*(rand()-.5))/nx,v=1-(y+.5+.96*(rand()-.5))/ny;
       uv[index*2]=u;uv[index*2+1]=v;
       xyz[j]=(u-.5)*w;xyz[j+1]=(v-.5)*h;
       color.set(rgba.subarray(src,src+4),index*4);
       seed[j]=rand();seed[j+1]=rand();seed[j+2]=rand();
       index++;
-    }
-    if(!parity)coarse=index;
+
   }
   const geom=new THREE.BufferGeometry();
   geom.setAttribute('position',new THREE.BufferAttribute(xyz,3));
   geom.setAttribute('uv',new THREE.BufferAttribute(uv,2));
   geom.setAttribute('seed',new THREE.BufferAttribute(seed,3));
   geom.setAttribute('sampleColor',new THREE.BufferAttribute(color,4,true));
-  return {geom,coarse,n,step:1/Math.max(nx,ny)};
+  return {geom,step:1/Math.max(nx,ny)};
 }
 
 export function createPhotos(THREE,scene,camera,{low=false,motion=false,variant='B'}={}) {
@@ -257,7 +254,7 @@ export function createPhotos(THREE,scene,camera,{low=false,motion=false,variant=
   const tree=new THREE.Vector3(),orbit=new THREE.Vector3(),hero=new THREE.Vector3();
   const temp=new THREE.Vector3(),buf=new THREE.Vector2(),tilt=new THREE.Euler();
   const {smoothstep,clamp}=THREE.MathUtils;
-  let selected=-1,hovered=-1,epoch=0,dead=false,adding=0;
+  let active=0,selected=-1,hovered=-1,epoch=0,dead=false,adding=0;
   const texture=(source,size)=>{
     // Both shaders emit encoded sRGB values directly to the display buffer.
     const map=new THREE.CanvasTexture(raster(source,size));
@@ -272,7 +269,7 @@ export function createPhotos(THREE,scene,camera,{low=false,motion=false,variant=
     const uniforms={};
     for(const [name,value] of Object.entries({
       time:0,focus:0,opened:0,strength:0,pitch:0,canvasHeight:0,hover:0,calm:motion?0:1,
-      variant:variant==='A'?0:1,original:thumb,power:0
+      variant:variant==='A'?0:1,preview:thumb,detail:0,original:thumb,power:0
     })) uniforms[name]={value};
     function material(vertexShader,fragmentShader){
       return new THREE.ShaderMaterial({uniforms,vertexShader,fragmentShader,
@@ -328,8 +325,9 @@ export function createPhotos(THREE,scene,camera,{low=false,motion=false,variant=
   }
   function focus(index){
     if(!Number.isInteger(index)||!entries[index])return false;
-    hovered=-1;selected=index;void highResolution(entries[index]);return true;
+    active=index;hovered=-1;selected=index;void highResolution(entries[index]);return true;
   }
+  function shift(d){if(entries.length)active=(active+d+entries.length)%entries.length;}
   function back(){selected=-1;}
   function next(delta=1){
     const n=entries.length;
@@ -352,28 +350,23 @@ export function createPhotos(THREE,scene,camera,{low=false,motion=false,variant=
       const fade=motion?1:1-Math.exp(-step*8);
       item.age+=step;
       item.brightness+=((!hide&&(selected<0||chosen)?1:0)-item.brightness)*fade;
-      item.phase=clamp(item.phase+(chosen?1:-1)*step/(motion?.16:chosen?1.62:1.02),0,1);
-      const f=item.phase,travel=smoothstep(f,0,.88);
+      item.phase=clamp(item.phase+(chosen?1:-1)*step/(motion?.16:chosen?2.04:1.46),0,1);
+      const f=item.phase,travel=smoothstep(f,0,.98);
       const open=1-(1-blend)*(1-smoothstep(f,0,.57));
       u.hover.value+=((hovered===i?1:0)-u.hover.value)*fade;
       const tier=[.52,.28,.76,.40,.65,.21,.85,.59,.46][i];
       const az=rotation+i*2.399963+.25;
       tree.set(Math.sin(az)*(.11+1.79*tier),2.64-5.62*tier,Math.cos(az)*(.11+1.79*tier));
-      const angle=i*Math.PI*2/count+.56;
-      if(!item.angle)item.angle=angle;
-      item.angle+=Math.atan2(Math.sin(angle-item.angle),Math.cos(angle-item.angle))*fade;
-      const a=item.angle+rotation*.47+(motion?0:t*.031+.02*Math.sin(t*.24+i));
-      const depth=depth0*(1-.12*Math.cos(a+.4));
-      let ox=count===1?.18*Math.sin(a):.66*Math.sin(a);
-      let oy=count===1?.02:(portrait?.51:.47)*Math.cos(a)+.026*Math.sin(2*a);
-      // Portrait albums use three drifting latitudes, leaving a full touch target between centres.
-      const crowded=portrait&&count>=6;
-      if(crowded){
-        const row=i%3, col=Math.floor(i/3), slots=Math.ceil((count-row)/3);
-        const lane=col-(slots-1)/2;
-        ox=lane*.59+.073*Math.sin(a+row*2.1);
-        oy=(1-row)*.449+.063*Math.cos(a+col*1.47)+.025*lane;
-      }
+      const delta=(i-active+count)%count;
+      const side=delta===0?0:delta===1?1:delta===count-1?-1:2;
+      const a=motion?0:t*.23+i;
+      item.distance??=1;item.distance+=((side?.98:.78)-item.distance)*fade;
+      const depth=depth0*item.distance;
+      const laneIndex=Math.floor((delta-2)/2),laneSign=delta%2?1:-1;
+      const ox=side===2?(portrait?laneSign*(.76-.06*laneIndex):-.4+.4*laneIndex):side*(portrait?.38:.74)+.025*Math.sin(a);
+      const oy=side===2?(portrait?-.28+.28*laneIndex:laneSign*.62):side*(portrait?-.47:.16)+.028*Math.cos(a);
+      item.weight??=side===2?0:side?.48:1;
+      item.weight+=((side===2?0:side?.48:1)-item.weight)*fade;
       if(item.ox===undefined){item.ox=ox;item.oy=oy;}
       item.ox+=(ox-item.ox)*fade;item.oy+=(oy-item.oy)*fade;
       onPlane(item.ox,item.oy,depth,orbit);
@@ -381,8 +374,10 @@ export function createPhotos(THREE,scene,camera,{low=false,motion=false,variant=
       root.position.y+=motion?0:Math.sin(blend*Math.PI)*(.22+i%3*.09);
       root.position.lerp(hero,travel);
       root.quaternion.copy(quat);
-      const avail=heightAt(depth),dense=count>5,heroH=heightAt(focusDepth);
-      const orbitSize=Math.min(avail*(crowded?.139:dense?.115:.214)/h,avail*camera.aspect*(crowded?.251:dense?.175:portrait?.31:.234)/w);
+      const avail=heightAt(depth),heroH=heightAt(focusDepth);
+      const size=Math.min(avail*(side===2?.041:side?.21:portrait?.33:.54)/h,avail*camera.aspect*(side===2?.052:side?.24:portrait?.94:.55)/w);
+      item.size??=size;item.size+=(size-item.size)*fade;
+      const orbitSize=item.size;
       const heroSize=Math.min(heroH*.68/h,heroH*camera.aspect*(portrait?.88:.79)/w);
       const treeSize=heightAt(depth0)*.075;
       const rest=treeSize+(orbitSize-treeSize)*blend;
@@ -394,17 +389,16 @@ export function createPhotos(THREE,scene,camera,{low=false,motion=false,variant=
       root.rotateZ(.03*Math.sin(a+i)*lean);
       const m=smoothstep(open,.045,.55),s=item.brightness;
       u.time.value=motion?0:t+i*2.67;u.focus.value=f;u.opened.value=open;
-      u.power.value=(1-m)*s;u.strength.value=s*m;
+      u.power.value=(1-m+m*(1.-smoothstep(item.weight,0,.34))*.56)*s;u.strength.value=s*m*item.weight;
       star.visible=u.power.value>.001;star.renderOrder=80;
       star.scale.setScalar(1+.13*u.hover.value);
-      const fine=f>.17&&!low;
-      data.geom.setDrawRange(0,fine?data.n:data.coarse);
-      u.pitch.value=data.step*(fine?1:2);
-      print.visible=f>.43;cloud.visible=m>.001&&f<.999;
+      u.pitch.value=data.step;
+      u.detail.value+=((item.high&&chosen?1:0)-u.detail.value)*fade;
+      print.visible=cloud.visible=u.strength.value>.001;
       cloud.renderOrder=chosen?90:81;print.renderOrder=chosen?91:82;
       root.visible=s>.004;
-      if(f<.42&&item.high&&!chosen){
-        u.original.value=item.thumb;item.high.dispose();item.high=null;
+      if(!chosen&&f===0&&item.high&&u.detail.value<.01){
+        u.detail.value=0;u.original.value=item.thumb;item.high.dispose();item.high=null;
       }
     });
   }
@@ -433,16 +427,16 @@ export function createPhotos(THREE,scene,camera,{low=false,motion=false,variant=
   }
   function remove(index=selected){
     if(!Number.isInteger(index)||!entries[index])return false;
-    const [item]=entries.splice(index,1);destroy(item);hovered=-1;
+    const [item]=entries.splice(index,1);destroy(item);active=Math.min(active,Math.max(0,entries.length-1));hovered=-1;
     if(index===selected)selected=-1;else if(index<selected)selected--;
     return true;
   }
   function clear(){
-    epoch++;selected=hovered=-1;entries.forEach(destroy);entries.length=0;
+    epoch++;active=0;selected=hovered=-1;entries.forEach(destroy);entries.length=0;
   }
   function dispose(){dead=true;clear();scene.remove(layer);}
   function setLow(value){low=!!value;}
-  return {add,addDemo,update,pick,hover,focus,back,next,remove,clear,dispose,setLow,
+  return {shift,get active(){return active;},add,addDemo,update,pick,hover,focus,back,next,remove,clear,dispose,setLow,
     get demoOnly(){return entries.length>0&&entries.every(item=>!item.file);},
     get count(){return entries.length;},get selected(){return selected;}};
 }

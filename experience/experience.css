@@ -169,3 +169,23 @@ body.immersive .restore:focus-visible{opacity:1}
 
 @media(max-height:520px) and (orientation:landscape){.mast{top:max(7px,env(safe-area-inset-top))}.modes button,.upload{min-height:40px}.foot{height:44px}#focus-controls{bottom:5px}}
 @media(max-width:700px){.tool{width:42px}.mast{top:max(env(safe-area-inset-top),10px)}.cover{top:max(70px,calc(env(safe-area-inset-top) + 51px),9vh)}}
+
+.gift{pointer-events:auto;color:#ffdfaa;display:block;margin:14px auto 0;border-bottom:1px solid #e1c69480;padding:9px 1px;letter-spacing:.12em;font-size:15px;text-shadow:0 1px 5px #001225}
+.gift:before{content:'✦';margin-right:10px}
+body:not([data-mode=tree]) .gift,.edition{display:none}
+@media(min-width:701px){.cover{top:42%;left:10%}h1{font-size:min(6.2vw,10vh)}body[data-variant=B] h1 em{font:italic .69em/1.25 Georgia,serif;text-transform:none;letter-spacing:-.045em;margin:0;color:#f2d6a7}}
+@media(max-width:700px){.gift{position:fixed;bottom:calc(var(--edge) + 60px);left:50%;transform:translateX(-50%);white-space:nowrap;font-size:14px;background:#03102390;padding:11px 15px}}
+.letter{width:min(92vw,420px);max-height:80dvh;overflow:auto;border:1px solid #dcc69c4d;background:linear-gradient(143deg,#112741,#050c1b);color:#f8edda;padding:32px;box-shadow:0 25px 90px #02060b99}
+.letter::backdrop{background:#00091888;backdrop-filter:blur(6px)}
+.letter small{letter-spacing:.25em;color:#e1c694}
+.letter h2{font:normal 24px/1.45 serif;margin:14px 0}
+.letter p,.letter article,.letter output{font-size:14px;line-height:1.85;color:#cfdae5;white-space:pre-wrap;overflow-wrap:anywhere}
+.letter button{color:#ffe0ab;font-size:14px;padding:12px 10px;min-height:44px}
+.letter .close{position:absolute;right:12px;top:8px;font-size:24px}
+.letter .primary{width:100%;background:#efd8b1;color:#0a192c;margin:14px 0 4px}
+.letter input,.letter textarea,.letter select{width:100%;padding:11px;font:inherit;font-size:16px;line-height:1.5;background:#081425;border:1px solid #657489;color:white;margin-top:8px}
+.letter article{border-top:1px solid #e5dbb84a;padding-top:16px;margin-top:12px}
+.letter output{display:block;color:#ffda99}
+.wishflight{position:fixed;inset:0;pointer-events:none;z-index:30}
+
+.letter button:disabled{opacity:.6;cursor:wait}

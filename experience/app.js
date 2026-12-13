@@ -1,3 +1,4 @@
+import {mountGift} from './gift.js';
 import {winter} from './winter.js';
 import * as THREE from '../vendor/three/core/three.module.js';
 import {createArt} from './art.js';
@@ -36,12 +37,14 @@ function run(){
   let form='tree',blend=0,transition=null,rotation=.35,targetRotation=.35,dim=0,pan=0;
   let elapsed=0,previous=performance.now(),frame=0,sequence=0,demo=false;
   let pointer=null,moved=false;
-  body.dataset.edition='ice-nocturne';
+  body.dataset.edition='solstice';
+  const gift=mountGift(THREE,scene,camera,say,()=>{cancelDemo();setForm('tree');},()=>score.cue('star'),motion);
   const gesture=createGesture((state,msg)=>{pressed('gesture',state!=='off');say(msg);},(pose,hand)=>{
     cancelDemo();
     if(pose==='focus'){
       if(photos.selected>=0)photos.next(1);
-      else if(!photos.pick({x:1-2*hand[8].x,y:1-2*hand[8].y}) && photos.count)photos.focus(0);
+      else if(form==='tree'&&gift.pick(e.clientX,e.clientY))return;
+      else if(!photos.pick({x:1-2*hand[8].x,y:1-2*hand[8].y}) && photos.count)photos.focus(photos.active);
     }else setForm(pose);
     sync();
   },delta=>{cancelDemo();targetRotation+=delta;});
@@ -51,7 +54,7 @@ function run(){
     $('.tree-copy').textContent=photos.count?'轻点金色星光，唤醒回忆':motion?'拖动旋转  ·  添加照片':'轻触夜空放烟花  ·  拖动旋转';
     $('.upload').lastChild.textContent=photos.count&&!photos.demoOnly?'添加照片 · '+photos.count+'/9':'添加照片';
     pressed('tree',mode==='tree');pressed('galaxy',mode==='galaxy');pressed('quality',low);
-    $('.galaxy-copy').textContent=photos.count?'轻点一张照片，让回忆靠近。':'添加照片，在星河中浏览回忆。';
+    $('.galaxy-copy').textContent=photos.count?'左右滑动切换 · 轻点看清回忆':'添加照片，在星河中浏览回忆。';
     $('.play-label').textContent=demo?'停止演示':'播放演示';
   }
   function layout(){
@@ -86,7 +89,7 @@ function run(){
     if(sequence!==token)return;
     body.classList.add('show');openingUntil=elapsed+4.42;
     const at=(delay,fn)=>beats.push({time:elapsed+delay,fn});
-    photos.back();setForm('galaxy',1.28);
+    photos.back();photos.shift(-photos.active);setForm('galaxy',1.28);
     at(1.53,()=>setForm('tree',3.05));
     at(5.72,()=>setForm('galaxy',2.28));
     at(9.55,()=>{if(photos.count)photos.focus(0);sync();});
@@ -130,7 +133,7 @@ function run(){
     cancelDemo();if(photos.demoOnly)photos.clear();
     try{const result=await photos.add(files);say('已添加 '+result.added+' 张照片'+(result.overflow?'，最多 9 张':'')+(result.failed?'，'+result.failed+' 张无法读取':''));}catch{say('部分照片无法读取，请选择常见图片格式');}sync();stage.focus({preventScroll:true});
   });
-  stage.addEventListener('pointerdown',e=>{if(demo){cancelDemo();return;}pointer={id:e.pointerId,x:e.clientX,y:e.clientY};moved=false;stage.setPointerCapture(e.pointerId);});
+  stage.addEventListener('pointerdown',e=>{if(demo){cancelDemo();return;}pointer={id:e.pointerId,start:e.clientX,x:e.clientX,y:e.clientY};moved=false;stage.setPointerCapture(e.pointerId);});
   stage.addEventListener('pointermove',e=>{
     if(!pointer){stage.style.cursor=photos.hover({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2})?'pointer':'grab';return;}
     if(pointer.id!==e.pointerId)return;
@@ -147,7 +150,8 @@ function run(){
   stage.addEventListener('pointercancel',()=>pointer=null);
   stage.addEventListener('lostpointercapture',()=>pointer=null);
   stage.addEventListener('pointerup',e=>{
-    if(pointer?.id!==e.pointerId)return;pointer=null;
+    if(pointer?.id!==e.pointerId)return;const swipe=pointer.start-e.clientX;pointer=null;
+    if(moved&&Math.abs(swipe)>48&&photos.count){if(photos.selected>=0)photos.next(Math.sign(swipe));else if(form==='galaxy')photos.shift(Math.sign(swipe));sync();}
     if(!moved){
       if(photos.selected>=0)photos.back();
       else if(!photos.pick({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2}) ) {if(body.classList.contains('immersive'))act('immerse');else if(form==='tree'&&!transition&&!motion){weather.fire(e.clientX,e.clientY,elapsed);score.cue('fire');}}
@@ -155,14 +159,15 @@ function run(){
     }
   });
   document.addEventListener('keydown',e=>{
+    if(gift.open)return;
     if(e.key==='Escape'&&demo){cancelDemo();return;}
     if(e.key==='Escape'){if(body.classList.contains('immersive'))act('immerse');else if(!settings.hidden)act('settings');else act('back');return;}
     if(e.target.matches('input,a')||e.repeat)return;
     if(demo&&[' ','Enter'].includes(e.key)){e.preventDefault();cancelDemo();return;}
     if(e.target.matches('button') && ['Enter',' '].includes(e.key))return;
-    if(e.key==='Enter' && photos.count){e.preventDefault();act(photos.selected>=0?'back':'next');}
+    if(e.key==='Enter' && photos.count){e.preventDefault();cancelDemo();if(photos.selected>=0)photos.back();else photos.focus(photos.active);sync();}
     if(e.key===' '){e.preventDefault();act(form==='tree'?'galaxy':'tree');}
-    if(e.key==='ArrowRight'||e.key==='ArrowLeft'){cancelDemo();const d=e.key==='ArrowRight'?1:-1;if(photos.selected>=0)act(d>0?'next':'prev');else targetRotation+=.3*d;}
+    if(e.key==='ArrowRight'||e.key==='ArrowLeft'){cancelDemo();const d=e.key==='ArrowRight'?1:-1;if(photos.selected>=0)act(d>0?'next':'prev');else if(form==='galaxy'&&photos.count)photos.shift(d);else targetRotation+=.3*d;}
     if(e.key.toLowerCase()==='i')act('immerse');
   });
   function loop(now){
@@ -193,7 +198,7 @@ function run(){
     art.update(time,blend,rotation,dim,!prelude&&photos.count>0);
     photos.update(time,blend,rotation,dt,prelude);
     weather.draw(time,blend,dim,rotation,low);
-    renderer.render(scene,camera);
+    gift.draw(time,rotation,blend,dim);renderer.render(scene,camera);
     frame=requestAnimationFrame(loop);
   }
   let lost=false;
@@ -209,7 +214,7 @@ function run(){
   document.addEventListener('visibilitychange',()=>document.hidden?suspend():wake());
   stage.addEventListener('webglcontextlost',e=>{e.preventDefault();lost=true;suspend();say('正在恢复画面');});
   stage.addEventListener('webglcontextrestored',()=>{lost=false;wake();say('画面已恢复');});
-  addEventListener('pagehide',e=>{suspend();if(!e.persisted){cancelDemo();photos.dispose();art.dispose();score.dispose();renderer.dispose();}});
+  addEventListener('pagehide',e=>{suspend();if(!e.persisted){cancelDemo();gift.dispose();photos.dispose();art.dispose();score.dispose();renderer.dispose();}});
   addEventListener('pageshow',wake);
   sync();addEventListener('resize',resize);wake();
   if(params.has('demo'))startDemo();
