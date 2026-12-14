@@ -70,8 +70,9 @@ function run(){
     camera.setViewOffset(w,h,-w*(portrait?0:.155)*(1-pan),-h*(portrait?(body.classList.contains('designing')?-.22:.032):-.018)*(1-pan),w,h);
     camera.updateProjectionMatrix();
   }
+  let resolution=1,seconds=0,frames=0;
   function resize(){
-    renderer.setPixelRatio(Math.min(devicePixelRatio||1,low?1:1.7));
+    renderer.setPixelRatio(Math.min(devicePixelRatio||1,low?1.25:1.7)*resolution);
     renderer.setSize(innerWidth,innerHeight,false);layout();
   }
   function setForm(next,duration=1.92){
@@ -179,6 +180,15 @@ function run(){
   });
   function loop(now){
     const dt=Math.max(0,Math.min(.1,(now-previous)/1000));previous=now;elapsed+=dt;
+    if(!document.hidden&&elapsed>2&&!params.has('quality')){
+      seconds+=dt;frames++;
+      if(seconds>=2.5){
+        const fps=frames/seconds,goal=low?30:60;
+        const next=fps<goal*.84?Math.max(.7,resolution-.1):fps>goal*.97?Math.min(1,resolution+.05):resolution;
+        seconds=frames=0;
+        if(next!==resolution){resolution=next;resize()}
+      }
+    }
     while(beats.length&&elapsed>=beats[0].time)beats.shift().fn();
     if(transition){
       const v=Math.min(1,(elapsed-transition.start)/transition.duration);

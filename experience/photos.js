@@ -124,59 +124,52 @@ async function decodePhoto(file) {
   } finally { URL.revokeObjectURL(url); }
 }
 
-// A moving tide shared by the grain and the continuous photographic core.
-const field = `
-  uniform float focus, time;
-  float edge(vec2 p){return max(abs(p.x),abs(p.y));}`;
 const planeVertex = `
   varying vec2 p;
   void main(){ p=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`;
-const photoFragment = field+`
-  varying vec2 p;
-  uniform sampler2D original, preview; uniform float detail;
-  uniform float strength;
-  void main(){
-    vec4 c=mix(texture2D(preview,p*.5+.5),texture2D(original,p*.5+.5),detail);
-    gl_FragColor=vec4(c.rgb,c.a*strength);
-  }`;
-const particleVertex = field+`
-  attribute vec4 sampleColor;
-  attribute vec3 seed;
-  uniform float velocity,opened, strength, pitch, canvasHeight, hover, calm;
-  varying vec4 tint;
-  void main(){
-    vec2 q=uv*2.-1.;
-    float rank=edge(q);
-    float ripple=.5+.5*sin(seed.z*68.+time*1.8);
-    float fringe=smoothstep(.62,1.,rank);
-    float release=1.-smoothstep(.02,.95,focus);
-    float freeDust=release*fringe;
-    float tension=1.-smoothstep(.02,.81,opened);
-    float scattered=calm*(tension+freeDust);
-    float lane=floor(seed.x*7.)/7.;
-    float tide=.5+.5*sin(time*.93+lane*6.28+seed.y*2.);
-    float wind=sign(q.x+.14*sin(q.y*5.))*scattered*(.06+seed.y*seed.y*(.48+.42*tide));
-    vec3 pos=position;
-    pos.x+=wind-.26*velocity*freeDust;
-    float stream=.145*sin(4.*pos.x+time*.67+lane+velocity*.45)+.35*pos.x*(lane-.28)+.09*sin(7.*lane+time*.46);
-    pos.y=mix(pos.y,stream,smoothstep(.015,.24,abs(wind))*.987)+scattered*(seed.z-.5)*.026;
-    pos.z+=scattered*(seed.z-.5)*.21;
-    vec4 view=modelViewMatrix*vec4(pos,1.);
-    gl_Position=projectionMatrix*view;
-    float scale=length(modelViewMatrix[0].xyz);
-    float pixelsPerUnit=scale*.5*canvasHeight*projectionMatrix[1][1]/max(.1,-view.z);
-    float size=pitch*pixelsPerUnit;
-    float grain=(.83+.36*seed.z);
-    gl_PointSize=clamp(size*grain*(1.46-.87*freeDust),1.05,15.);
-    float light=dot(sampleColor.rgb,vec3(.213,.715,.072));
-    float spark=clamp(scattered*1.3,0.,1.)*smoothstep(.6,.99,seed.x)*(.5+.5*ripple);
-    vec3 glow=mix(vec3(.64,.82,1.),vec3(1.,.86,.59),seed.y);
-    vec3 color=sampleColor.rgb*(1.+.17*(1.-focus)+.12*hover)+(.042+.023*ripple)*(1.-focus);
-    color=mix(color,glow,spark);
-
-    float alpha=sampleColor.a*strength*fringe*release*(.18+.72*seed.x)*smoothstep(.04,.19,abs(wind));
-    tint=vec4(color,alpha*mix(.48+.52*light,1.,smoothstep(.1,.83,opened)));
-  }`;
+// Stable blue-noise-like samples. Each point reads its own original RGB in the vertex stage.
+const particleVertex=`
+ uniform sampler2D original,preview;
+ uniform vec2 extent;
+ uniform float velocity,opened,strength,pitch,canvasHeight,hover,calm,time,focus,detail;
+ varying vec4 tint;
+ void main(){
+   vec2 st=position.xy;
+   vec4 c=texture2D(preview,st);
+   if(detail>.001)c=mix(c,texture2D(original,st),detail);
+   float l=dot(c.rgb,vec3(.213,.715,.072));
+   float seed=position.z;
+   vec2 jitter=pitch*.29*(vec2(seed,fract(seed*41.))-.5);
+   float wave=time*.74+st.x*5.-st.y*3.;
+   float settle=smoothstep(.04,.94,opened+.17*(seed-.5));
+   float flight=(1.-settle)*calm;
+   vec2 q=(st-.5)*extent+jitter;
+   float rim=smoothstep(.32,.5,max(abs(st.x-.5),abs(st.y-.5)));
+   float mote=smoothstep(.87+.108*focus,.998,seed)*rim*(1.-.65*focus)*calm;
+   float lane=floor(seed*8.)*.7854;
+   float pulse=sin(wave+seed*5.);
+   float tide=flight+mote*(.13+.085*sin(wave+lane)+.11*abs(velocity));
+   float spin=lane+flight*4.+q.y*2.;
+   float wing=sign(q.x);
+   float flow=mote*(.32+.28*sin(2.*wave+seed*43.)+.34*abs(velocity));
+   float curl=wave+q.y*7.+flow*4.;
+   vec3 pos=vec3(q,0.);
+   pos.xy+=pitch*calm*(1.-.79*focus)*vec2(.29*sin(wave),.24*cos(wave+st.y*6.));
+   pos.x+=tide*(cos(spin)*.62+q.x*1.7-velocity*.48);
+   pos.y+=tide*(sin(spin)*.43+.19*sin(6.*pos.x+time*.87));
+   pos.x+=wing*flow*.74;
+   pos.y+=flow*(.35*sin(curl)+.42*q.x);
+   pos.z+=tide*(seed-.42)*.55+(l-.5)*.008*(1.-focus);
+   vec4 v=modelViewMatrix*vec4(pos,1.);
+   gl_Position=projectionMatrix*v;
+   float pixel=length(modelViewMatrix[0].xyz)*.5*canvasHeight*projectionMatrix[1][1]/max(.1,-v.z);
+   float size=pitch*pixel;
+   float glitter=smoothstep(.98,1.,sin(wave*.86+seed*78.))*l*(1.-focus);
+   gl_PointSize=clamp(size*(1.92+.36*seed+.35*focus-.48*flight-.85*mote+.34*glitter),1.25,12.);
+   vec3 light=mix(c.rgb,vec3(1.,.79,.48),flight*.65);
+   light*=1.+(.036*pulse+.27*glitter+.12*hover)*(1.-focus);
+   tint=vec4(light+.14*flight+mote*(.29+1.28*c.rgb),strength*c.a*(1.-.34*mote));
+ }`;
 const particleFragment=`
   varying vec4 tint;
   void main(){
@@ -214,32 +207,21 @@ function raster(source,limit) {
   return canvas;
 }
 
-// Each grain uses a stable, jittered location in its source texel.
-function sample(THREE,source,w,h,limit) {
-  const c=raster(source,limit),nx=c.width,ny=c.height,n=nx*ny;
-  const rgba=c.getContext('2d').getImageData(0,0,nx,ny).data;
-  const xyz=new Float32Array(n*3),uv=new Float32Array(n*2),color=new Uint8Array(n*4),seed=new Float32Array(n*3);
-  let index=0,state=15489;
-  const rand=()=>((state=Math.imul(state,1664525)+1013904223>>>0)/4294967296);
-  for(let y=0;y<ny;y++)for(let x=0;x<nx;x++){
-      const src=4*(y*nx+x),j=index*3;
-      const u=(x+.5+.96*(rand()-.5))/nx,v=1-(y+.5+.96*(rand()-.5))/ny;
-      uv[index*2]=u;uv[index*2+1]=v;
-      xyz[j]=(u-.5)*w;xyz[j+1]=(v-.5)*h;
-      color.set(rgba.subarray(src,src+4),index*4);
-      seed[j]=rand();seed[j+1]=rand();seed[j+2]=rand();
-      index++;
-
+// R2 sequence. Any prefix fills the image, so detail can change without moving old grains.
+function grains(T){
+  const geom=new T.BufferGeometry();
+  const xyz=new Float32Array(3*640000);
+  let seed=7821;
+  for(let i=0;i<640000;i++){
+    xyz[i*3]=(.5+i*.7548776662466927)%1;
+    xyz[i*3+1]=(.5+i*.5698402909980532)%1;
+    xyz[i*3+2]=(seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296;
   }
-  const geom=new THREE.BufferGeometry();
-  geom.setAttribute('position',new THREE.BufferAttribute(xyz,3));
-  geom.setAttribute('uv',new THREE.BufferAttribute(uv,2));
-  geom.setAttribute('seed',new THREE.BufferAttribute(seed,3));
-  geom.setAttribute('sampleColor',new THREE.BufferAttribute(color,4,true));
-  return {geom,step:1/Math.max(nx,ny)};
+  geom.setAttribute('position',new T.BufferAttribute(xyz,3));
+  return geom;
 }
-
 export function createPhotos(THREE,scene,camera,{low=false,motion=false,variant='B'}={}) {
+  let buffer;
   const entries=[],layer=new THREE.Group();
   scene.add(layer);
   const ray=new THREE.Raycaster(),plane=new THREE.Plane(),ndc=new THREE.Vector2();
@@ -258,22 +240,30 @@ export function createPhotos(THREE,scene,camera,{low=false,motion=false,variant=
     const ratio=(source.naturalWidth||source.width)/(source.naturalHeight||source.height);
     const w=Math.min(1,ratio),h=Math.min(1,1/ratio),root=new THREE.Group();
     const thumb=texture(source,low?640:960);
-    const data=sample(THREE,thumb.image,w,h,low?110:166);
+    buffer??=grains(THREE);
     const uniforms={};
     for(const [name,value] of Object.entries({
       velocity:0,time:0,focus:0,opened:0,strength:0,pitch:0,canvasHeight:0,hover:0,calm:motion?0:1,
-      variant:variant==='A'?0:1,preview:thumb,detail:0,original:thumb,power:0
+      extent:new THREE.Vector2(w,h),preview:thumb,detail:0,original:thumb,power:0
     })) uniforms[name]={value};
     function material(vertexShader,fragmentShader){
       return new THREE.ShaderMaterial({uniforms,vertexShader,fragmentShader,
         transparent:true,depthTest:false,depthWrite:false,toneMapped:false});
     }
-    const cloud=new THREE.Points(data.geom,material(particleVertex,particleFragment));
-    const print=new THREE.Mesh(new THREE.PlaneGeometry(w,h),material(planeVertex,photoFragment));
+    const cloud=new THREE.Points(buffer,material(particleVertex,particleFragment));
+    cloud.frustumCulled=false;
     const star=new THREE.Mesh(new THREE.PlaneGeometry(1,1),material(planeVertex,starFragment));
-    cloud.onBeforeRender=renderer=>{uniforms.canvasHeight.value=renderer.getDrawingBufferSize(buf).y;};
-    root.visible=false;root.add(cloud,print,star);layer.add(root);
-    entries.push({root,cloud,print,star,uniforms,data,w,h,thumb,file,source:file?null:source,
+    cloud.onBeforeRender=renderer=>{
+      const pixels=renderer.getDrawingBufferSize(buf).y;
+      uniforms.canvasHeight.value=pixels;
+      const span=root.scale.x*pixels*.5*camera.projectionMatrix.elements[5]/Math.max(.1,-cloud.modelViewMatrix.elements[14]);
+      const limit=low?530:940;
+      const samples=Math.min(640000,Math.max(2200,Math.floor(w*h*Math.min(limit,span*(.74+.55*uniforms.focus.value))**2)));
+      uniforms.pitch.value=Math.sqrt(w*h/samples);
+      buffer.setDrawRange(0,samples);
+    };
+    root.visible=false;root.add(cloud,star);layer.add(root);
+    entries.push({root,cloud,star,uniforms,w,h,thumb,file,source:file?null:source,
       high:null,pending:false,alive:true,phase:0,brightness:0,angle:0,age:0});
   }
   async function add(files){
@@ -338,7 +328,7 @@ export function createPhotos(THREE,scene,camera,{low=false,motion=false,variant=
     const portrait=camera.aspect<.86;
     onPlane(0,.025,focusDepth,hero);
     entries.forEach((item,i)=>{
-      const {w,h,root,cloud,print,star,uniforms:u,data}=item;
+      const {w,h,root,cloud,star,uniforms:u}=item;
       const chosen=i===selected;
       const fade=motion?1:1-Math.exp(-step*5);
       item.age+=step;
@@ -358,8 +348,8 @@ export function createPhotos(THREE,scene,camera,{low=false,motion=false,variant=
       const laneIndex=Math.floor((delta-2)/2),laneSign=delta%2?1:-1;
       const ox=side===2?(portrait?laneSign*(.76-.06*laneIndex):-.4+.4*laneIndex):side*(portrait?.31:.754)+.025*Math.sin(a);
       const oy=side===2?(portrait?-.28+.28*laneIndex:laneSign*.62):side*(portrait?-.53:.16)+.028*Math.cos(a);
-      item.weight??=side===2?0:side?.48:1;
-      item.weight+=((side===2?0:side?.48:1)-item.weight)*fade;
+      item.weight??=side===2?0:side?.65:1;
+      item.weight+=((side===2?0:side?.65:1)-item.weight)*fade;
       if(item.ox===undefined){item.ox=ox;item.oy=oy;}
       u.velocity.value=clamp(ox-item.ox,-1,1);item.ox+=(ox-item.ox)*fade;item.oy+=(oy-item.oy)*fade;
       onPlane(item.ox,item.oy,depth,orbit);
@@ -375,20 +365,20 @@ export function createPhotos(THREE,scene,camera,{low=false,motion=false,variant=
       const treeSize=heightAt(depth0)*.075;
       const rest=treeSize+(orbitSize-treeSize)*blend;
       root.scale.setScalar((rest+(heroSize-rest)*travel)*(1+.025*u.hover.value*(1-travel)));
-      // Photo depth changes only as a rigid plane. No guessed facial depth maps.
+      // Keep the optical axis stable while the cloud travels.
       const lean=(motion?0:1)*blend*(1-travel);
       root.rotation.setFromQuaternion(quat);
       root.rotateY(Math.sin(a)*(side?.105:.023)*lean);
       root.rotateZ(.009*Math.sin(a+i)*lean);
-      const m=smoothstep(open,.16,.89),s=item.brightness;
+      const m=smoothstep(open,.04,.84),s=item.brightness;
       u.time.value=motion?0:t+i*2.67;u.focus.value=f;u.opened.value=open;
       u.power.value=(1-m+m*(1.-smoothstep(item.weight,0,.34))*.56)*s;u.strength.value=s*m*item.weight;
       star.visible=u.power.value>.001;star.renderOrder=80;
       star.scale.setScalar(1+.13*u.hover.value);
-      u.pitch.value=data.step;
+
       u.detail.value+=((item.high&&chosen?1:0)-u.detail.value)*fade;
-      print.visible=cloud.visible=u.strength.value>.001;
-      cloud.renderOrder=77;print.renderOrder=chosen?91:side?82:85;
+      cloud.visible=u.strength.value>.001;
+      cloud.renderOrder=chosen?91:side?82:85;
       root.visible=s>.004;
       if(!chosen&&f===0&&item.high&&u.detail.value<.01){
         u.detail.value=0;u.original.value=item.thumb;item.high.dispose();item.high=null;
@@ -400,12 +390,14 @@ export function createPhotos(THREE,scene,camera,{low=false,motion=false,variant=
     camera.updateMatrixWorld();layer.updateMatrixWorld(true);
     ray.setFromCamera(point,camera);
     let nearest=Infinity,index=-1;
-    entries.forEach(({root,star,print},i)=>{
+    entries.forEach(({root,star,w,h},i)=>{
       if(!root.visible)return;
       const p=temp.copy(root.position).project(camera);
       if(p.z<0||p.z>1)return;
       const d=Math.hypot((point.x-p.x)*innerWidth*.5,(point.y-p.y)*innerHeight*.5);
-      if(d<nearest&&(d<22||(!star.visible&&ray.intersectObject(print,false).length))){
+      const local=ray.ray.clone().applyMatrix4(root.matrixWorld.clone().invert());
+      const pt=local.intersectPlane(plane.setComponents(0,0,1,0),temp);
+      if(d<nearest&&(d<22||(!star.visible&&pt&&Math.abs(pt.x)<=w/2&&Math.abs(pt.y)<=h/2))){
         nearest=d;index=i;
       }
     });
@@ -415,7 +407,7 @@ export function createPhotos(THREE,scene,camera,{low=false,motion=false,variant=
   function pick(point){return focus(hit(point));}
   function destroy(item){
     item.alive=false;layer.remove(item.root);
-    for(const obj of item.root.children){obj.geometry.dispose();obj.material.dispose();}
+    for(const obj of item.root.children){if(obj.geometry!==buffer)obj.geometry.dispose();obj.material.dispose();}
     item.thumb.dispose();item.high?.dispose();item.source=null;item.file=null;
   }
   function remove(index=selected){
@@ -427,7 +419,7 @@ export function createPhotos(THREE,scene,camera,{low=false,motion=false,variant=
   function clear(){
     epoch++;active=0;selected=hovered=-1;entries.forEach(destroy);entries.length=0;
   }
-  function dispose(){dead=true;clear();scene.remove(layer);}
+  function dispose(){dead=true;clear();buffer?.dispose();scene.remove(layer);}
   function setLow(value){low=!!value;}
   return {giftIndex:id=>entries.findIndex(e=>e.file?.giftId===id),get giftIds(){return entries.map(e=>e.file?.giftId).filter(Boolean)},get currentGift(){return entries[selected]?.file?.giftId},shift,get active(){return active;},add,addDemo,update,pick,hover,focus,back,next,remove,clear,dispose,setLow,
     get demoOnly(){return entries.length>0&&entries.every(item=>!item.file);},

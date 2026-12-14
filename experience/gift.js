@@ -4,15 +4,19 @@ import {profile} from './art.js';
 const endpoint='https://lilzho-wish-stars.determinedborage256.chatgpt.site/stars';
 const random=n=>Array.from(crypto.getRandomValues(new Uint8Array(n)),b=>b.toString(16).padStart(2,'0')).join('');
 const read=k=>{try{return localStorage.getItem('lilzho:'+k)}catch{return null}};
-function save(k,v){try{localStorage.setItem('lilzho:'+k,v);return true}catch{return false}}
 export function mountGift(T,scene,camera,say,home,chime,motion,{apply,photos,sync,galaxy}){
  const button=document.createElement('nav'),panel=document.createElement('dialog');
- button.className='wishbar';
+ button.className='wishbar';button.setAttribute('aria-label','圣诞心愿');
  button.innerHTML='<button>装扮圣诞树</button><button>送颗星星</button><button>星光来信</button>';
  const [dress,send,letters]=button.children;
+ const icons=['M4 20 15 9m-2-2 4 4M6 4v6M3 7h6m9 7v6m-3-3h6M17 3l4 4-3 3-4-4z','M12 1Q13 11 22 12Q13 13 12 23Q11 13 2 12Q11 11 12 1ZM19 2v5m-2.5-2.5h5','M2 5h20v14H2zM2 6l10 8L22 6'];
+ function caption(b,i,title){
+   b.innerHTML='<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.4"><path d="'+icons[i]+'"/></svg>';b.append(title);
+ }
+ caption(dress,0,dress.textContent);caption(send,1,send.textContent);
  const link=document.createElement('button');link.className='shareTree';link.textContent='分享';
  document.querySelector('.mast').append(link);
- const advanced=document.createElement('button');advanced.className='setting-row';advanced.textContent='身份恢复与礼物管理';
+ const advanced=document.createElement('button');advanced.className='setting-row';advanced.textContent='礼物管理';advanced.hidden=true;
  document.querySelector('#settings').append(advanced);
  advanced.onclick=()=>{document.querySelector('[data-action=settings]').click();manage()};
  let localLook=null,timer,playing=false;
@@ -22,8 +26,8 @@ export function mountGift(T,scene,camera,say,home,chime,motion,{apply,photos,syn
  panel.innerHTML=`<button class="close" aria-label="关闭">×</button><small></small><h2></h2><section></section><output role="status"></output>`;
  const $=q=>panel.querySelector(q),area=$('section'),note=$('output');
  $('.close').onclick=()=>panel.close();
- const invite=new URLSearchParams(location.hash.slice(1)).get('tree');
- let tree=invite||(new URLSearchParams(location.search).has('public')?null:read('last')),key=tree&&read(tree),stars=[],owner=false,busy=false,loaded=false,draft,creation,token=0;
+ const tree='d032171349839a5691c06470c9cfbcc5',key=read(tree);
+ let stars=[],owner=false,busy=false,loaded=false,draft,token=0;
  const group=new T.Group(),nodes=new Map();scene.add(group);
  const loading=new Set();
  let design={...defaults},opening=0,lifted=null,finishFlight=null;
@@ -35,10 +39,10 @@ export function mountGift(T,scene,camera,say,home,chime,motion,{apply,photos,syn
    }
    lifted=null;panel.classList.remove('opening');
    if(panel.classList.contains('studio')){panel.classList.remove('studio');document.body.classList.remove('designing');apply(localLook||design)}
-   area.replaceChildren();
+   area.replaceChildren();if(!loaded)void refresh();
  });
  const colors=['#ffcf78','#ffcf78','#ffcf78'];
- const label=()=>{const count=owner?stars.filter(s=>!s.seen).length:0;letters.textContent='星光来信'+(count?' · '+count:'')};
+ const label=()=>{const count=owner?stars.filter(s=>!s.seen).length:0;caption(letters,2,'星光来信'+(count?' · '+count:''))};
  label();
  async function api(data){
    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000);
@@ -52,7 +56,7 @@ export function mountGift(T,scene,camera,say,home,chime,motion,{apply,photos,syn
  }
  function adopt(r){
    const published=r.design||defaults;if(JSON.stringify(published)!==JSON.stringify(design)||panel.classList.contains('studio')){design=published;apply(localLook||design)}
-   stars=r.stars;owner=r.owner;loaded=true;label();
+   stars=r.stars;owner=r.owner;advanced.hidden=!owner;loaded=true;label();
    if(owner)void updateCollection();
    const title=document.querySelector('.edition');
    title.textContent=design.name;title.classList.toggle('named',!!r.design);
@@ -61,7 +65,7 @@ export function mountGift(T,scene,camera,say,home,chime,motion,{apply,photos,syn
    stars.forEach(s=>{if(!nodes.has(s.id))nodes.set(s.id,make(s));nodes.get(s.id).data=s});
  }
  async function refresh(){
-   if(!tree||busy||document.hidden||panel.open)return;
+   if(busy||document.hidden||panel.open)return;
    const version=token,r=await api({tree,key,op:key?'owner':'view'});
    if(version!==token||busy||panel.open)return;
    if(r.error){if(!loaded)say(r.error);return}
@@ -72,7 +76,7 @@ export function mountGift(T,scene,camera,say,home,chime,motion,{apply,photos,syn
  function frame(title,html){
    panel.classList.remove('opening','studio');document.body.classList.remove('designing');
    area.inert=false;panel.scrollTop=0;
-   panel.querySelector('small').textContent=owner?'树主人':tree?'好友来信':'我的圣诞树';
+   panel.querySelector('small').textContent=owner?'树主人':'圣诞邮局';
    $('h2').textContent=title;area.innerHTML=html;note.textContent='';
    if(!panel.open)panel.showModal();
  }
@@ -82,43 +86,13 @@ export function mountGift(T,scene,camera,say,home,chime,motion,{apply,photos,syn
      try{await fn()}catch{note.textContent='操作未完成，请重试'}finally{busy=false;b.disabled=false}};
    area.append(b);
  }
- async function copy(v,msg){
-   try{await navigator.clipboard.writeText(v);note.textContent=msg}
-   catch{const input=document.createElement('textarea');input.readOnly=true;input.value=v;area.append(input);input.select();note.textContent='请手动复制已选中的内容'}
- }
- async function connect(data,secret){
-   note.textContent='正在连接…';
-   const r=await api(data);
-   if(r.error||secret&&!r.owner){note.textContent=r.error||'恢复码无效';return}
-   tree=data.tree;key=secret;localLook=null;draft=null;adopt(r);
-   if(owner){
-     history.replaceState(null,'',location.pathname);
-     const stored=save(tree,key)&&save('last',tree);manage();
-     if(!stored)note.textContent='本机无法保存，请立即复制主人恢复码';
-   }else write();
- }
- function restore(){
-   frame('找回我的树','<input autocomplete="off" type="password" placeholder="粘贴主人恢复码" aria-label="主人恢复码">');
-   add('打开我的树',()=>{const v=$('input').value.trim();if(!/^[a-f0-9]{32}\.[a-f0-9]{64}$/.test(v)){note.textContent='请检查恢复码';return}
-     const [tree,key]=v.split('.');return connect({op:'owner',tree,key},key)},'primary');
- }
- const url=()=> 'https://lilzho222-gif.github.io/christmas-tree/#tree='+tree;
- async function ensureTree(){
-   if(tree)return true;
-   creation??={tree:random(16),key:random(32),op:'create'};
-   const c=await api(creation);
-   if(!c.owner){note.textContent=c.error||'未能创建，请稍后再试';return false}
-   tree=c.tree;key=creation.key;owner=loaded=true;
-   save(tree,key);save('last',tree);history.replaceState(null,'',location.pathname);
-   label();return true;
- }
+ const url=()=> 'https://lilzho222-gif.github.io/christmas-tree/';
  function editTree(){
-   const guest=!!tree&&!key;
+   const guest=!key;
    studio({design:localLook||design,guest,frame,add,area,panel,preview:apply,publish:async d=>{
      if(guest){
        localLook={...d,name:design.name};apply(localLook);panel.close();say('装扮仅在本页生效');return;
      }
-     if(!await ensureTree())return;
      const r=await api({op:'publish',tree,key,design:d});
      if(!r.design){note.textContent=r.error||'保存失败，草稿仍在';return}
      adopt(r);panel.close();say('主题已发布 · 点分享邀请好友');
@@ -126,19 +100,13 @@ export function mountGift(T,scene,camera,say,home,chime,motion,{apply,photos,syn
    if(guest)add('查看主人原版',()=>{localLook=null;panel.close()});
  }
  async function share(){
-   if(!tree){
-     frame('邀请朋友','<p>创建专属树后，朋友打开链接就能送星。</p>');
-     add('创建并复制链接',async()=>{if(await ensureTree())await share()},'primary');return;
-   }
    const link=url();
    try{await navigator.clipboard.writeText(link);if(panel.open)panel.close();say('邀请链接已复制，直接发给朋友即可')}
    catch{frame('分享这棵树','<textarea readonly aria-label="邀请链接"></textarea>');$('textarea').value=link;$('textarea').select()}
  }
  function manage(){
-   frame('高级设置','<p>恢复码仅供主人换设备使用，请勿分享。</p>');
-   if(!owner){add('已有恢复码',restore);return}
-   add('复制主人恢复码',()=>copy(tree+'.'+key,'恢复码已复制，请勿转发'));
-   add('恢复其他树',restore);
+   if(!owner)return;
+   frame('礼物管理','');
    add('生成分享卡',async()=>{
      note.textContent='正在绘制…';const image=await card(T,design,url());
      frame('邀请朋友点亮星光','<img alt="邀请卡"><a download="LILZHO.png">下载分享卡</a>');
@@ -152,14 +120,11 @@ export function mountGift(T,scene,camera,say,home,chime,motion,{apply,photos,syn
        adopt(r);manage();
      }));
    });
-   add('删除整棵树',async()=>{if(!confirm('永久删除整棵树、所有礼物和云端收藏？'))return;
-     const r=await api({op:'destroy',tree,key});if(!r.deleted){note.textContent=r.error;return}
-     save(tree,'');if(read('last')===tree)save('last','');location.replace(location.pathname+'?deleted=1')});
  }
  async function inbox(){
-   if(!tree||!key){
-     frame('星光来信',tree?'<p>这棵树的来信只对主人开放。你可以给它添一颗星。</p>':'<p>还没有来信。分享你的树，或者寄给自己第一颗星。</p>');
-     add('送颗星星',write,'primary');if(!tree)add('分享我的树',share);return;
+   if(!key){
+     frame('星光来信','<p>这棵树的来信只对主人开放。你可以给它添一颗星。</p>');
+     add('送颗星星',write,'primary');return;
    }
    frame('星光来信','<p>正在收信…</p>');
    const version=++token,r=await api({op:'owner',tree,key});
@@ -265,14 +230,26 @@ export function mountGift(T,scene,camera,say,home,chime,motion,{apply,photos,syn
  function write(){
    draft??={tree,id:random(16),op:'send',face:null,message:'',sender:'',photo:null,shape:0};
    frame('送颗星星',`<div class="pals"></div>
-   <div class="prompt"><select aria-label="表达方向"><option>朋友</option><option>温暖</option><option>浪漫</option><option>搞笑</option></select><button class="again">换一句</button></div>
-   <button class="hint"></button>
+   <div class="prompt"><select aria-label="表达方向"><option>朋友</option><option>温暖</option><option>浪漫</option><option>搞笑</option></select><button class="again">换一组</button></div>
+   <div class="verses"></div>
    <textarea rows="2" maxlength="180" placeholder="写一句祝福，也可以只送角色或照片" aria-label="祝福"></textarea>
    <div class="pair"><input maxlength="24" placeholder="匿名好友" aria-label="昵称"><label class="attach">附一张照片<input type="file" accept="image/jpeg,image/png,image/webp" hidden></label></div>
-   <p class="fine">${!tree?'首次送出会创建你的云端树，寄给自己。':key?'寄给自己，保存在这棵树上。':'送给这棵树的主人，只有主人能打开。'}仅上传随信选中的照片。</p>`);
+   <p class="fine">${key?'寄给自己，保存在这棵树上。':'送给这棵树的主人，只有主人能打开。'}仅上传随信选中的照片。</p>`);
    const text=$('textarea'),nick=$('input'),file=$('[type=file]'),attach=$('.attach');
    let turn=0,processing=false;
-   const suggest=()=>$('.hint').textContent=phrase(draft.face,$('select').selectedIndex,turn);
+   let picked='';
+   function suggest(){
+     const list=$('.verses');list.replaceChildren();
+     for(let i=0;i<3;i++){
+       const line=document.createElement('button');line.className='hint';
+       line.textContent=phrase(draft.face,$('select').selectedIndex,turn*3+i);
+       line.onclick=()=>{
+         if(text.value.trim()&&text.value!==picked){note.textContent='已保留你写的祝福，清空后可换用推荐';return}
+         picked=text.value=line.textContent;text.oninput();note.textContent='';
+       };
+       list.append(line);
+     }
+   }
    const changed=()=>{draft.id=random(16)};
    names.forEach((name,i)=>{
      const b=document.createElement('button');b.innerHTML=portrait(i)+name.split(' · ')[1];b.ariaLabel=name;
@@ -283,13 +260,12 @@ export function mountGift(T,scene,camera,say,home,chime,motion,{apply,photos,syn
    text.value=draft.message;nick.value=draft.sender;
    text.oninput=()=>{draft.message=text.value;changed()};nick.oninput=()=>{draft.sender=nick.value;changed()};
    $('select').onchange=suggest;$('.again').onclick=()=>{turn++;suggest()};suggest();
-   $('.hint').onclick=()=>{if(text.value.trim()){note.textContent='已保留你的文字，清空后可选推荐';return}text.value=$('.hint').textContent;text.oninput()};
    const image=document.createElement('img');image.className='attached';image.alt='已选照片';attach.before(image);
    const attachment=()=>{image.hidden=!draft.photo;if(draft.photo)image.src='data:image/jpeg;base64,'+draft.photo;else image.removeAttribute('src');attach.firstChild.nodeValue=draft.photo?'移除照片':'附一张照片'};
    attachment();attach.onclick=e=>{if(draft.photo){e.preventDefault();draft.photo=null;changed();attachment()}};
-   file.onchange=async()=>{if(!file.files[0])return;processing=true;note.textContent='正在处理照片…';
-     try{draft.photo=await compress(file.files[0]);changed();attachment();note.textContent='照片已就绪'}catch(e){note.textContent=e.message}
-     finally{processing=false;file.value=''}};
+   file.onchange=async()=>{if(!file.files[0]||processing)return;const current=draft;processing=true;file.disabled=true;note.textContent='正在处理照片…';
+     try{const photo=await compress(file.files[0]);if(current!==draft||!file.isConnected)return;draft.photo=photo;changed();attachment();note.textContent='照片已就绪'}catch(e){note.textContent=e.message}
+     finally{processing=false;file.disabled=false;file.value=''}};
    add('送出星星',async()=>{
      if(processing)return;
      if(draft.face==null&&!draft.message.trim()&&!draft.photo){note.textContent='请选择角色、填写祝福或添加照片';return}
@@ -297,7 +273,6 @@ export function mountGift(T,scene,camera,say,home,chime,motion,{apply,photos,syn
      const fields=[...area.querySelectorAll('input,button,select,textarea')];fields.forEach(f=>f.disabled=true);$('.close').disabled=true;panel.oncancel=e=>e.preventDefault();
      note.textContent='正在送达…';
      try{
-       if(!await ensureTree())return;
        const r=await api({...data,tree,key});
        if(r.error||r.receipt!==data.id){note.textContent=r.error||'尚未确认送达，请重试';return}
        panel.close();home();adopt(r);fly(nodes.get(data.id),data.message||names[data.face]||'一张回忆',data.shape);draft=null;
@@ -344,7 +319,7 @@ export function mountGift(T,scene,camera,say,home,chime,motion,{apply,photos,syn
      if(t-start<2100)requestAnimationFrame(tick);else end()
    }requestAnimationFrame(tick);
  }
- addEventListener('hashchange',()=>location.reload());
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
  return {forget,get open(){return panel.open},draw(t,rotation,blend,dim){
    group.rotation.y=rotation;group.updateMatrixWorld();
    const visibility=(1-blend)*(1-dim);
@@ -365,6 +340,6 @@ export function mountGift(T,scene,camera,say,home,chime,motion,{apply,photos,syn
      n.star.material.opacity=n.id===lifted?0:visibility*(k?1:0)*(front?(near?.25:1):.13)*(seen?.72:.83+.16*Math.sin(t*2+n.g*19));
      n.star.scale.setScalar((seen?.38:.55)/Math.max(1,Math.sqrt(stars.length/45)));
    }
- },pick(x,y){if(!owner||busy||!group.visible)return false;let closest=innerWidth<700?26:19,hit=null;for(const [id,n] of nodes){if(!n.canPick)continue;const [u,v]=screen(n),d=Math.hypot(u-x,v-y);if(d<closest){hit=id;closest=d}}if(hit)unbox(hit);return !!hit},
+ },pick(x,y){if(busy||!group.visible)return false;let closest=innerWidth<700?26:19,hit=null;for(const [id,n] of nodes){if(!n.canPick)continue;const [u,v]=screen(n),d=Math.hypot(u-x,v-y);if(d<closest){hit=id;closest=d}}if(hit){if(owner)unbox(hit);else inbox()}return !!hit},
  dispose(){clearInterval(poll);nodes.forEach(n=>n.free());scene.remove(group)}};
 }

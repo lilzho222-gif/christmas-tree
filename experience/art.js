@@ -12,7 +12,7 @@ const blendColor = (a,b,p) => a.map((n,i) => n*(1-p) + b[i]*p);
 const times = (color,k) => color.map(n=>n*k);
 export function createArt(THREE, scene, theme='A', low=false,design={}) {
   const alt=new URLSearchParams(location.search).get('variant')==='A';
-  const P = {...(PALETTES[theme]||PALETTES.A), needles:alt?[[.025,.088,.14],[.09,.24,.37],[.44,.68,.84]]:[[.044,.10,.18],[.17,.36,.49],[.75,.89,.99]],gold:[1.,.74,.43],bright:[1.,.94,.8],baubles:[[.7,.86,1],[.9,.95,1],[.96,.77,.53]]};
+  const P = {...(PALETTES[theme]||PALETTES.A), needles:alt?[[.025,.088,.14],[.09,.24,.37],[.44,.68,.84]]:[[.012,.052,.074],[.065,.244,.245],[.55,.82,.82]],gold:[1.,.74,.43],bright:[1.,.94,.8],baubles:[[.88,.36,.22],[.99,.84,.54],[.96,.64,.23]]};
   const random = seeded(298371), gauss = () => (random()+random()+random()+random()-2);
   const root = new THREE.Group(), foliage = new THREE.Group();
   scene.add(root); root.add(foliage);
@@ -41,7 +41,7 @@ export function createArt(THREE, scene, theme='A', low=false,design={}) {
     strokes.position.push(...a,...b); strokes.tint.push(...ca,...cb);
   }
   // Each whorl carries drooping radial stems with paired, upswept sprays of needles.
-  const whorls = alt?29:23;
+  const whorls = alt?29:26;
   for(let w=0;w<whorls;w++) {
     const h=(w+.3)/whorls, y=-2.67+h*5.27;
     const crown=(1-h)**.77;
@@ -49,11 +49,11 @@ export function createArt(THREE, scene, theme='A', low=false,design={}) {
     const az=w*2.39996+random()*.43;
     for(let b=0;b<branches;b++) {
       const a=az+TAU*(b+(random()-.5)*.30)/branches;
-      const len=.07+1.74*crown*(.835+random()*.165+(alt?.05:.12)*Math.cos(w*1.63));
-      const sweep=gauss()*.18, sag=.08+.30*crown;
+      const len=.07+1.79*crown*(.87+random()*.14+(alt?.05:.135)*Math.cos(w*1.45));
+      const sweep=gauss()*.18, sag=.11+.36*crown;
       function stem(s) {
         const angle=a+sweep*s+.032*Math.sin(s*3.8);
-        return [Math.cos(angle)*len*s, y-sag*Math.sin(s*Math.PI*.81)+.075*s**3, Math.sin(angle)*len*s];
+        return [Math.cos(angle)*len*s, y-sag*Math.sin(s*Math.PI*.81)+.132*s**3, Math.sin(angle)*len*s];
       }
       const tracer=times(P.needles[1],.62+random()*.3);
       let prev=stem(.04);
@@ -79,7 +79,7 @@ export function createArt(THREE, scene, theme='A', low=false,design={}) {
             const l=(.032+.059*crown)*(1-f*.4);
             segment(base,[base[0]+Math.cos(barbYaw)*l,base[1]+l*.43,base[2]+Math.sin(barbYaw)*l],col,tip);
           }
-          if(random()<.74) spark(q,blendColor(tip,[.78,.91,1],random()*.75),.009+random()*.025);
+          if(random()<.74) spark(q,blendColor(tip,[.78,.91,1],random()*.44),.006+random()*.018);
           if(j===pairs-2 && side===1) nodes.push({q,a,h});
         }
       }
@@ -88,14 +88,14 @@ export function createArt(THREE, scene, theme='A', low=false,design={}) {
   // Illuminated double braid: a continuous fine metal wire and individually set lamps.
   let last;
   for(let i=0;i<840;i++) {
-    const h=.035+.91*i/839, a=h*TAU*(alt?5.5:4.05)-.8+.38*Math.sin(h*12.);
-    const rad=.11+1.76*(1-h)**.77 + .045*Math.sin(a*3.0);
-    const q=[Math.cos(a)*rad,-2.69+5.40*h-.175*Math.sin(a*1.55+.8),Math.sin(a)*rad];
+    const h=.035+.91*i/839, a=h*TAU*(alt?5.5:3.74)-.8+.23*Math.sin(h*12.);
+    const rad=.11+1.68*(1-h)**.77 + .045*Math.sin(a*3.0);
+    const q=[Math.cos(a)*rad,-2.69+5.40*h-.128*Math.sin(a*2.8+.8),Math.sin(a)*rad];
     if(last) segment(last,q,times(P.gold,.68));
     for(let j=0;j<(low?3:6);j++){
       const angle=a+gauss()*.023, r=rad+gauss()*.038;
       const stripe=.074*Math.sin(a*2.7)+gauss()*.056;
-      spark([Math.cos(angle)*r,q[1]+stripe,Math.sin(angle)*r],blendColor(alt?P.gold:[.58,.8,1],P.bright,random()**2),.006+.017*random()**2,3);
+      spark([Math.cos(angle)*r,q[1]+stripe,Math.sin(angle)*r],blendColor(P.gold,P.bright,random()**2),.006+.017*random()**2,3);
     }
     if(i%3===0) spark(q,blendColor(P.gold,P.bright,random()),i%12===0?.040:.019,1);
     last=q;
@@ -103,7 +103,7 @@ export function createArt(THREE, scene, theme='A', low=false,design={}) {
   for(let i=0;i<(low?1100:1760);i++) {
     const n=nodes[Math.floor(random()*nodes.length)].q;
     const q=[n[0]+gauss()*.055,n[1]+gauss()*.07,n[2]+gauss()*.055];
-    spark(q,blendColor(random()<.23?P.gold:[.5,.76,1],[.96,.99,1],random()*.88),.011+random()**3*.046,random()<.088?2:1);
+    spark(q,blendColor(random()<.74?P.gold:P.needles[2],P.bright,random()*.74),.009+random()**3*.038,random()<.088?2:1);
   }
   for(let i=0;i<(low?2500:6700);i++){
     spark([0,0,0],[.63,.77,.93],.005+.023*random()**2,4);
@@ -119,7 +119,7 @@ export function createArt(THREE, scene, theme='A', low=false,design={}) {
       void main(){
         vec4 v=modelViewMatrix*vec4(position,1.);
         float depth=v.z-modelViewMatrix[3].z;
-        c=tint*mix(.49,1.22,smoothstep(-1.35,1.35,depth));
+        c=tint*mix(.28,1.38,smoothstep(-1.35,1.35,depth));
         gl_Position=projectionMatrix*v;
       }`,
     fragmentShader:'varying vec3 c; uniform float morph,dim; void main(){gl_FragColor=vec4(c,(1.-smoothstep(.15,.55,morph))*(1.-.97*dim));}'});
@@ -128,6 +128,16 @@ export function createArt(THREE, scene, theme='A', low=false,design={}) {
     for(let i=0;i<arr.length;i+=3){
       const f=profile(design.body,arr[i+1]);arr[i]*=f;arr[i+2]*=f;
     }
+  }
+  // Seat each bauble below an actual branch, with a short gilded hanger.
+  const anchors=[],ballTints=[],radii=[];
+  const total=low?49:68,ornament=seeded(119);
+  for(let i=0;i<total;i++){
+    const node=nodes[Math.floor((i+.5)*nodes.length/total)];
+    const [x,y,z]=node.q,r=.049+ornament()**1.4*(.076-.026*node.h);
+    segment(node.q,[x,y-.07,z],P.gold,P.bright);
+    anchors.push(x,y-.053-r,z);radii.push(r);
+    ballTints.push(...P.baubles[i%P.baubles.length]);
   }
   sculpt(strokes.position);sculpt(points.position);
   const light=[1,.73,1.18][design.light||0];
@@ -193,7 +203,7 @@ void main(){
   if(kind>1.5&&kind<2.5)beat*=mix(.4,1.,pulse);
   beat*=1.-.65*album*f;
   beat*=mix(1.,river?1.65:kind>3.5?.63:.29,f);
-  beat*=mix(.58,1.,smoothstep(-1.3,.75,tree.z)+f*(1.-smoothstep(-1.3,.75,tree.z)));
+  beat*=mix(.21,1.,smoothstep(-1.3,.75,tree.z)+f*(1.-smoothstep(-1.3,.75,tree.z)));
   gl_PointSize=clamp(screen*lens.y*size*.5/max(.2,-v.z),1.3,64.);
 }`,
     fragmentShader:`
@@ -231,13 +241,7 @@ void main(){
   const mirror=new THREE.Points(dust.geometry,mirrorMat);
   mirror.frustumCulled=false;root.add(mirror);
   // Reflective enamel beads share one draw call. Analytic studio lights avoid external HDR assets.
-  const spheres=new THREE.OctahedronGeometry(1,1);
-  const anchors=[],ballTints=[],radii=[];
-  for(let i=0;i<(low?28:47);i++) {
-    const node=nodes[Math.floor((i+.5)*nodes.length/(low?28:47))];
-    anchors.push(node.q[0],node.q[1]-.035,node.q[2]);
-    ballTints.push(...P.baubles[i%P.baubles.length]); radii.push(.032+random()**1.4*.064);
-  }
+  const spheres=new THREE.SphereGeometry(1,18,12);
   sculpt(anchors);
   const beads=new THREE.InstancedBufferGeometry();
   if(spheres.index)beads.index=spheres.index;
@@ -250,12 +254,12 @@ void main(){
       varying vec3 n,c,v; uniform float dim;
       void main(){
         vec3 N=normalize(n),V=normalize(v),R=reflect(-V,N);
-        float softbox=exp(-9.*pow(R.x+.40,2.)-3.*pow(R.y-.66,2.))*smoothstep(-.15,.40,R.z);
-        float edgebox=exp(-14.*pow(R.x-.88,2.)-2.4*pow(R.y+.05,2.));
+        float softbox=exp(-9.*pow(abs(R.x+.40),2.)-3.*pow(abs(R.y-.66),2.))*smoothstep(-.15,.40,R.z);
+        float edgebox=exp(-14.*pow(abs(R.x-.88),2.)-2.4*pow(abs(R.y+.05),2.));
         float horizon=smoothstep(-.32,.51,R.y);
         float edge=pow(1.-max(dot(N,V),0.),2.75);
-        vec3 reflected=c*(.13+.44*horizon+.52*softbox+.27*edgebox+.35*edge);
-        reflected+=vec3(1.,.96,.85)*pow(softbox,3.)*.57;
+        vec3 reflected=c*(.19+.55*horizon+.73*softbox+.41*edgebox+.65*edge);
+        reflected+=vec3(1.,.96,.85)*pow(softbox,3.)*.94+vec3(.38,.22,.08)*exp(-80.*abs(R.y+.27));
         gl_FragColor=vec4(reflected*(1.-.6*dim),1.);
       }`});
   const ornaments=new THREE.Mesh(beads,beadMat);

@@ -275,3 +275,32 @@ body:not([data-mode=tree]) .wishbar,.readingMail .cover,.letter img[hidden]{disp
 .letter .attached[hidden]{display:none}
 .letter .parcel{touch-action:pan-y}
 body.readingMail .foot{visibility:hidden;opacity:0}
+
+/* Night post */
+.setting-row[hidden]{display:none!important}
+.wishbar{gap:clamp(12px,2vw,32px)}
+.wishbar button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#e5edf7;letter-spacing:.07em;font-size:13px;transition:color .25s,transform .25s}
+.wishbar button:nth-child(2){border:0;color:#ffdf9c}
+.wishbar svg{filter:drop-shadow(0 0 7px #9fd4ff80)}
+.wishbar button:nth-child(2) svg{fill:#ffedbc;filter:drop-shadow(0 0 6px #ffb242);transform:scale(1.4)}
+.wishbar button:hover{transform:translateY(-3px);color:#fff}
+.letter:has(.verses){width:min(438px,94vw);background:radial-gradient(ellipse at 50% 0%,#233956,#0b182e 52%,#081426);border:1px solid #feebc637;padding:22px 26px;border-radius:25px}
+.letter:has(.verses) h2{font:500 24px/1.25 'Songti SC',SimSun,serif;letter-spacing:.14em;margin:6px 0 12px}
+.letter .pals button{transition:background .2s,transform .25s}
+.letter .pals button[aria-pressed=true]{transform:translateY(-2px);background:#fed6971a}
+.letter .verses{display:grid;margin:4px 0 10px}
+.letter .verses .hint{display:flex;align-items:center;width:100%;min-height:34px;padding:3px 6px;font-size:14px;border:0;background:none;color:#f7e8cd;border-radius:6px}
+.letter .hint:before{content:'✧';color:#ffc775;margin-right:10px}
+.letter .verses .hint:hover{background:#fff1dc12}
+.letter .primary{background:linear-gradient(115deg,#ffeac6,#ebc485);font-weight:600;letter-spacing:.1em;border-radius:14px}
+@media(max-width:700px){
+ .wishbar{bottom:calc(var(--edge) + 64px);gap:24px;padding:8px 18px;background:linear-gradient(90deg,transparent,#051023ca 18% 82%,transparent)}
+ .wishbar button{font-size:12px}
+ .letter:has(.verses){padding:18px}
+}
+@media(max-height:540px) and (orientation:landscape){
+ body .cover{position:absolute;left:4%;right:auto;top:49%;transform:translateY(-50%);width:39vw}
+ body .cover .wishbar{position:static;transform:none;gap:12px;padding:0;background:none;margin-top:6px}
+ .wishbar button{font-size:11px;letter-spacing:0}
+ .cover .edition,.cover .scene-copy{display:none}
+}
