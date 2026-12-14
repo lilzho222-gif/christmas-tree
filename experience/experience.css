@@ -304,3 +304,41 @@ body.readingMail .foot{visibility:hidden;opacity:0}
  .wishbar button{font-size:11px;letter-spacing:0}
  .cover .edition,.cover .scene-copy{display:none}
 }
+
+/* Clearing */
+body:before,body:after,.cover h1,.cover .scene-copy,body .cover .edition.named,.cover .edition{display:none!important}
+body .frame-glow{background:linear-gradient(#030b2085,transparent 16%,transparent 72%,#09142a99 90%,#040c1ede)}
+body .mast .play-demo{position:static;display:flex;flex-direction:row;margin:0 12px;gap:7px}
+body .mast .play-ring{width:34px;height:34px;background:none}
+body .cover,body[data-mode] .cover{position:fixed;top:auto;left:var(--gutter);right:auto;width:auto;bottom:calc(var(--edge) + 8px);transform:none}
+body .wishbar{position:static;transform:none;background:none;gap:22px;padding:0;margin:0}
+body .foot{pointer-events:none;justify-content:flex-end}
+body .modes{position:fixed;left:50%;bottom:calc(var(--edge) + 8px);transform:translateX(-50%);gap:clamp(15px,2.1vw,44px)}
+body .modes button{white-space:nowrap;font-size:14px;letter-spacing:.085em;text-shadow:0 1px 5px #061123}
+body .modes button[aria-pressed=true]{color:#ffde97}
+body .upload{border-radius:24px;background:#ffebbe;font-size:14px}
+body.sculpting .cover{display:none}
+@media(max-width:1160px){
+ body .cover,body[data-mode] .cover{bottom:calc(var(--edge) + 58px);left:5vw}
+ body .modes{left:5vw;transform:none}
+}
+@media(max-width:760px){
+ body .mast .play-demo{margin:0 2px}
+ body .mast .play-label,body .modes svg{display:none}
+ body .mast .tool{width:8.6vw}
+ body .mast{left:4vw;right:4vw}
+ body .brand{font-size:13px;gap:5px}
+ body .brand svg{width:23px}
+ body .modes{width:93%;justify-content:space-between;gap:0;left:3.5%;bottom:max(7px,env(safe-area-inset-bottom))}
+ body .modes button{font-size:clamp(11px,3.3vw,14px);letter-spacing:0}
+ body .upload{position:fixed;bottom:calc(max(7px,env(safe-area-inset-bottom)) + 56px);right:4%;padding:0 12px;min-height:38px;font-size:12px}
+ body .wishbar{gap:4vw}
+ body .wishbar button{font-size:11px}
+ body .cover,body[data-mode] .cover{bottom:calc(max(7px,env(safe-area-inset-bottom)) + 55px)}
+}
+@media(max-height:540px) and (orientation:landscape){body .cover,body[data-mode] .cover{left:3%;bottom:36%}body .cover .wishbar{flex-direction:column;gap:4px}body .wishbar button{flex-direction:row;gap:8px;min-height:34px}}
+
+.mast .tools{margin-right:6px}body .mast .play-demo{margin-left:5px}.mast .shareTree{margin-left:6px}
+@media(max-width:760px){body .mast .tools{margin-right:2px}body .mast .play-demo{margin-left:2px}.mast .shareTree{margin-left:3px}.mast .brand{letter-spacing:.09em}}
+
+body[data-mode=focus]:not(.show):not(.immersive) #originLabel{top:6%;font-size:12px} @media(max-width:760px){body[data-mode=focus]:not(.show):not(.immersive) #originLabel{top:10%}}

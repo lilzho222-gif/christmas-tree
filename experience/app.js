@@ -1,6 +1,5 @@
-import {tone} from './studio.js';
 import {mountGift} from './gift.js';
-import {winter} from './winter.js';
+
 import * as THREE from '../vendor/three/core/three.module.js';
 import {createArt} from './art.js';
 import {createPhotos} from './photos.js';
@@ -33,41 +32,48 @@ function run(){
   const score=createScore(),variant=params.get('variant')==='A'?'A':'B';body.dataset.variant=variant;
 
   const motion=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const weather=winter(stage,motion);
+  const shapes=['tree','santa','deer','box','flake','galaxy'];
+  const modes=$('.modes'),album=modes.lastElementChild;
+  ['圣诞老人','驯鹿','礼盒','雪花'].forEach((title,i)=>{
+    const b=document.createElement('button');b.dataset.action=shapes[i+1];b.textContent=title;modes.insertBefore(b,album);
+  });
+  $('.play-label').textContent='播放演示';
+  $('.brand span').textContent='LILZHO';
+  $('.mast').append($('.play-demo'));
   const photos=createPhotos(THREE,scene,camera,{low,motion,variant});
-  let form='tree',blend=0,transition=null,rotation=.35,targetRotation=.35,dim=0,pan=0;
-  let elapsed=0,previous=performance.now(),frame=0,sequence=0,demo=false;
+  let form='tree',blend=0,transition=null,rotation=.35,targetRotation=.35,dim=0;
+  let elapsed=0,previous=performance.now(),frame=0,demo=false;
   let pointer=null,moved=false;
   body.dataset.edition='solstice';
   const gift=mountGift(THREE,scene,camera,say,()=>{cancelDemo();setForm('tree');},()=>score.cue('star'),motion,{photos,sync,galaxy:()=>setForm('galaxy'),apply:d=>{
     style={...d};art.dispose();art=createArt(THREE,scene,theme,low,style);
-    body.dataset.structure=d.body;body.style.setProperty('--skyFilter',tone(d));
+    body.dataset.structure=d.body;
   }});
   const gesture=createGesture((state,msg)=>{pressed('gesture',state!=='off');say(msg);},(pose,hand)=>{if(gift.open)return;
     cancelDemo();
     if(pose==='focus'){
       if(photos.selected>=0)photos.next(1);
       else if(form==='tree'&&!transition&&gift.pick((1-hand[8].x)*innerWidth,hand[8].y*innerHeight))return;
-      else if(!photos.pick({x:1-2*hand[8].x,y:1-2*hand[8].y}) && photos.count)photos.focus(photos.active);
-    }else setForm(pose);
+      else if(photos.count){if(form!=='galaxy')setForm('galaxy');photos.focus(photos.active)}
+    }else setForm(pose==='galaxy'&&!photos.count?'santa':pose);
     sync();
   },delta=>{if(gift.open)return;cancelDemo();targetRotation+=delta;});
   function sync(){
+    if(form==='galaxy'&&!photos.count){setForm('tree');return}
     const mode=photos.selected>=0?'focus':form;
-    body.dataset.mode=mode;
+    body.dataset.mode=mode;body.classList.toggle('sculpting',mode!=='tree');
     const tag=document.querySelector('#originLabel')||document.body.appendChild(document.createElement('small'));
-    tag.id='originLabel';tag.textContent=photos.currentGift?'云端赠照':photos.demoOnly?'演示照片':'本机照片';
-    $('.tree-copy').textContent=photos.count?'光环看照片 · 星芒拆礼物':motion?'拖动旋转  ·  添加照片':'轻触夜空放烟花  ·  拖动旋转';
+    tag.id='originLabel';tag.textContent=photos.currentGift?'云端赠照':'本机照片';
     $('.upload').lastChild.textContent=photos.count&&!photos.demoOnly?'添加照片 · '+photos.count+'/9':'添加照片';
-    pressed('tree',mode==='tree');pressed('galaxy',mode==='galaxy');pressed('quality',low);
-    $('.galaxy-copy').textContent=photos.count?'左右滑动切换 · 轻点看清回忆':'添加照片，在星河中浏览回忆。';
+    shapes.forEach(name=>pressed(name,mode===name));pressed('quality',low);
     $('.play-label').textContent=demo?'停止演示':'播放演示';
   }
   function layout(){
     const w=innerWidth,h=innerHeight,portrait=w<=700 && h>w;
     camera.aspect=w/h;
-    camera.fov=portrait?THREE.MathUtils.radToDeg(2*Math.atan(Math.max(5.25,2.12*h/w)/9)):53;
-    camera.setViewOffset(w,h,-w*(portrait?0:.155)*(1-pan),-h*(portrait?(body.classList.contains('designing')?-.22:.032):-.018)*(1-pan),w,h);
+    camera.fov=THREE.MathUtils.radToDeg(2*Math.atan(Math.max(4.45,(portrait?2.34:2.8)*h/w)/9));
+    const studio=body.classList.contains('designing');
+    camera.setViewOffset(w,h,studio&&!portrait?-w*.17:0,h*(studio&&portrait?.22:(portrait?.046:.039)*(1-blend)),w,h);
     camera.updateProjectionMatrix();
   }
   let resolution=1,seconds=0,frames=0;
@@ -83,33 +89,26 @@ function run(){
     score.cue(next,duration);body.classList.add('travelling');
     sync();
   }
-  let beats=[], lastPhoto=-1,openingUntil=0;
+  let beats=[], lastPhoto=-1;
   function cancelDemo(){
-    sequence++;demo=false;beats=[];body.classList.remove('show');
+    demo=false;beats=[];body.classList.remove('show');
     pressed('demo',false);$('.play-label').textContent='播放演示';
   }
   async function startDemo(){
     if(demo){cancelDemo();return;}
-    cancelDemo();const token=sequence;demo=true;settings.hidden=true;
+    cancelDemo();demo=true;settings.hidden=true;
     pressed('settings',false);pressed('demo',true);sync();
-    if(!photos.count)await photos.addDemo();
-    if(sequence!==token)return;
-    body.classList.add('show');openingUntil=elapsed+4.42;
-    const at=(delay,fn)=>beats.push({time:elapsed+delay,fn});
-    photos.back();photos.shift(-photos.active);setForm('galaxy',1.28);
-    at(1.53,()=>setForm('tree',3.05));
-    at(5.72,()=>setForm('galaxy',2.28));
-    at(9.55,()=>{if(photos.count)photos.focus(0);sync();});
-    at(13.12,()=>{photos.back();sync();});
-    at(14.48,()=>setForm('tree',2.84));
-    at(17.85,()=>{weather.fire(innerWidth*.23,innerHeight*.24,elapsed);score.cue('fire');});
-    at(18.29,()=>weather.fire(innerWidth*.82,innerHeight*.35,elapsed,.65));
-    at(19.97,()=>{cancelDemo();sync();});
+    body.classList.add('show');
+    const playlist=['santa','deer','box','flake',...(photos.count?['galaxy']:[]),'tree'];
+    playlist.forEach((name,i)=>beats.push({time:elapsed+.25+i*4.6,fn:()=>setForm(name)}));
+    beats.push({time:elapsed+playlist.length*4.6,fn:()=>{cancelDemo();sync()}});
   }
   async function act(name){
     if(name!=='demo'&&name!=='music')cancelDemo();
     switch(name){
-      case 'tree':case 'galaxy':setForm(name);break;
+      case 'tree':case 'santa':case 'deer':case 'box':case 'flake':case 'galaxy':
+        if(name==='galaxy'&&!photos.count){$('#files').click();break}
+        setForm(name);break;
       case 'upload':$('#files').click();break;
       case 'music':{
         const before=score.active;
@@ -138,10 +137,11 @@ function run(){
   $('#files').addEventListener('change',async e=>{
     const files=Array.from(e.target.files);e.target.value='';
     cancelDemo();if(photos.demoOnly)photos.clear();
-    try{const result=await photos.add(files);say('已添加 '+result.added+' 张照片'+(result.overflow?'，最多 9 张':'')+(result.failed?'，'+result.failed+' 张无法读取':''));}catch{say('部分照片无法读取，请选择常见图片格式');}sync();stage.focus({preventScroll:true});
+    try{const result=await photos.add(files);if(result.added){photos.shift(result.startCount-photos.active);setForm('galaxy')}say('已添加 '+result.added+' 张照片'+(result.added?' · 轻点聚焦，左右滑动切换':'')+(result.overflow?'，最多 9 张':'')+(result.failed?'，'+result.failed+' 张无法读取':''));}catch{say('部分照片无法读取，请选择常见图片格式');}sync();stage.focus({preventScroll:true});
   });
   stage.addEventListener('pointerdown',e=>{if(demo){cancelDemo();return;}pointer={id:e.pointerId,start:e.clientX,x:e.clientX,y:e.clientY};moved=false;stage.setPointerCapture(e.pointerId);});
   stage.addEventListener('pointermove',e=>{
+    if(pointer)photos.stir({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2});
     if(!pointer){stage.style.cursor=photos.hover({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2})?'pointer':'grab';return;}
     if(pointer.id!==e.pointerId)return;
     const dx=e.clientX-pointer.x,dy=e.clientY-pointer.y;
@@ -162,7 +162,7 @@ function run(){
     if(!moved){
       if(photos.selected>=0)photos.back();
       else if(form==='tree'&&!transition&&gift.pick(e.clientX,e.clientY))return;
-      else if(!photos.pick({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2}) ) {if(body.classList.contains('immersive'))act('immerse');else if(form==='tree'&&!transition&&!motion){weather.fire(e.clientX,e.clientY,elapsed);score.cue('fire');}}
+      else if(!photos.pick({x:e.clientX/innerWidth*2-1,y:1-e.clientY/innerHeight*2}) ) {if(body.classList.contains('immersive'))act('immerse');else if(form==='tree'&&!transition&&!motion){setForm('santa');score.cue('fire');}}
       sync();
     }
   });
@@ -173,8 +173,8 @@ function run(){
     if(e.target.matches('input,a')||e.repeat)return;
     if(demo&&[' ','Enter'].includes(e.key)){e.preventDefault();cancelDemo();return;}
     if(e.target.matches('button') && ['Enter',' '].includes(e.key))return;
-    if(e.key==='Enter' && photos.count){e.preventDefault();cancelDemo();if(photos.selected>=0)photos.back();else photos.focus(photos.active);sync();}
-    if(e.key===' '){e.preventDefault();act(form==='tree'?'galaxy':'tree');}
+    if(e.key==='Enter' && photos.count){e.preventDefault();cancelDemo();if(photos.selected>=0)photos.back();else {if(form!=='galaxy')setForm('galaxy');photos.focus(photos.active)}sync();}
+    if(e.key===' '){e.preventDefault();act(form==='tree'?(photos.count?'galaxy':'santa'):'tree');}
     if(e.key==='ArrowRight'||e.key==='ArrowLeft'){cancelDemo();const d=e.key==='ArrowRight'?1:-1;if(photos.selected>=0)act(d>0?'next':'prev');else if(form==='galaxy'&&photos.count)photos.shift(d);else targetRotation+=.3*d;}
     if(e.key.toLowerCase()==='i')act('immerse');
   });
@@ -202,19 +202,21 @@ function run(){
     if(lastPhoto!==photos.selected){if(selected)score.cue('focus');lastPhoto=photos.selected;}
     const gain=motion?1:1-Math.exp(-dt*5.5);
     dim+=((selected?1:0)-dim)*gain;
-    const dest=selected||demo||body.classList.contains('immersive')?1:blend;
-    pan+=(dest-pan)*gain;
+
     const glide=motion?0:Math.sin(Math.PI*blend);
-    const dolly=(body.classList.contains('designing')&&innerWidth<701?14:9)+(motion?0:.72*glide+.41*blend-.48*dim+.52*Math.exp(-elapsed*1.25));
+    const dolly=(body.classList.contains('designing')&&innerWidth<701?14:9.55)+(motion?0:.72*glide+.41*blend-.48*dim+.52*Math.exp(-elapsed*1.25));
     camera.position.z+=(dolly-camera.position.z)*(1-Math.exp(-dt*3.4));
+    camera.position.x=motion?0:(1-blend)*(.64*Math.sin(elapsed*.18)+.45*Math.sin(rotation));
+    camera.position.y=motion?0:(1-blend)*(.51+.26*Math.cos(elapsed*.31));
+    camera.lookAt(0,0,0);
     layout();
     if(!motion && !selected && !pointer && !gift.open)targetRotation+=dt*(demo?.13:.048);
     rotation+=(targetRotation-rotation)*gain;
     const time=motion?0:elapsed;
-    const prelude=demo&&elapsed<openingUntil;
-    art.update(time,blend,rotation,dim,!prelude&&photos.count>0);
-    photos.update(time,blend,rotation,dt,prelude);
-    weather.draw(time,blend,dim,rotation,low);
+
+    art.update(time,blend,rotation,dim,photos.count>0);
+    photos.update(time,blend,rotation,dt,form);
+
     gift.draw(time,rotation,blend,dim);renderer.render(scene,camera);
     frame=requestAnimationFrame(loop);
   }
