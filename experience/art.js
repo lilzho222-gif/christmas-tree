@@ -8,7 +8,7 @@ export function createArt(T,scene,theme,low,d={}){
  const fog=['#546c94','#dc9899','#685c99'][sky],zenith=['#101931','#391e37','#0b0b24'][sky];
  scene.fog=new T.FogExp2(fog,.042);
  const skyColor=new T.Color(zenith),mist=new T.Color(fog),dark=new T.Color('#040817');
- const uniform={clock:{value:0},night:{value:0},mist:{value:mist},topColor:{value:skyColor}};
+ const uniform={strike:{value:new T.Vector4(0,0,0,-50)},clock:{value:0},night:{value:0},mist:{value:mist},topColor:{value:skyColor}};
  const mesh=(group,g,m)=>{const obj=new T.Mesh(g,m);group.add(obj);return obj};
  const dome=mesh(base,new T.SphereGeometry(62,32,16),new T.ShaderMaterial({side:T.BackSide,depthWrite:false,uniforms:uniform,
  vertexShader:`varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
@@ -69,7 +69,7 @@ export function createArt(T,scene,theme,low,d={}){
    fir(x,-3.35,z,3.6+rnd()*4+row*.45+Math.min(1.6,Math.abs(x)*.21),0);
  }
  for(const sign of [-1,1]){fir(sign*6.6,-3.4,.5,8.3,0);fir(sign*5,-3.4,-1.1,5.3,0)}
- fir(0,-3.04,0,5.85,1);
+ if(!d.body)fir(0,-3.04,0,5.85,1);
  for(let g=0;g<2;g++){
    const geo=new T.BufferGeometry();
    geo.setAttribute('position',new T.Float32BufferAttribute(sprigs[g],3));
@@ -114,11 +114,57 @@ export function createArt(T,scene,theme,low,d={}){
    balls.setMatrixAt(i,new T.Matrix4().makeScale(r,r,r).setPosition(...point(v,a,-.035)));
    balls.setColorAt(i,[accent,pal===2?ice:rose,amber,accent][i%4]);
  }
- for(let i=0;i<720;i++){
+ const variant=d.body||0,spindle=new T.Group();tree.add(spindle);
+ if(variant){
+   balls.visible=false;
+   const satin=d.custom?tone:variant===1?new T.Color('#c44554'):new T.Color('#66cce8');
+   const rim=satin.clone().lerp(ice,.55);
+   const vertices=[],shades=[],indices=[];
+   function strip(fn,segments,steps,col){
+     const first=vertices.length/3;
+     for(let i=0;i<=segments;i++)for(let j=0;j<=steps;j++){
+       const s=i/segments,f=j/steps,idx=vertices.length/3;
+       vertices.push(...fn(s,f));const c=j===0||j===steps?(variant===1?amber:ice):col;
+       const k=.66+.28*cos(f*tau)+.24*sin(s*31);
+       shades.push(c.r*k,c.g*k,c.b*k);
+       if(i&&j)indices.push(idx-steps-2,idx-1,idx,idx-steps-2,idx,idx-steps-1);
+     }
+   }
+   if(variant===1){
+     // Two folded satin ribbons with narrow braided edges.
+     for(const side of [0,1]){
+       const path=(v,f)=>{
+         const a=side*Math.PI+v*17.6+.24*sin(v*14),w=(f-.5)*(.16+.77*v);
+         const r=.048+1.85*v**.83+.16*sin(a*3)*v+w*cos(a*1.45)*.7+.075*sin(f*Math.PI);
+         return [r*cos(a),2.62-5.26*v+w*(.86+.15*sin(a))+.115*sin(a*3)*v,r*sin(a)]
+       };
+       strip(path,420,14,side?satin:satin.clone().lerp(amber,.12));
+       for(let i=0;i<=630;i++)lamp(1,...path(i/630,0),i%17===0?.26:.068,amber);
+     }
+   }else{
+     // Six tiers of curved crystal fronds. Each blade has a folded spine.
+     for(let l=0;l<7;l++)for(let j=0;j<9+l;j++){
+       const v=(l+1)/7,a=tau*j/(9+l)+l*2.4;
+       const path=(s,f)=>{
+         const az=a+.56*s+.32*(f-.5)*sin(Math.PI*s),r=(.12+1.92*v)*s+.18*sin(s*Math.PI)*(1-Math.abs(f*2-1));
+         return [r*cos(az),2.62-4.57*l/6-.82*s+.19*sin(s*5.5)+.15*sin(s*Math.PI)*Math.abs(f*2-1),r*sin(az)]
+       };
+       strip(path,34,6,j%3?satin:rim);
+       for(let i=0;i<=30;i++)lamp(1,...path(i/30,.5),i===30?.27:.082,i===30?amber:rim);
+     }
+   }
+   const silk=new T.BufferGeometry();silk.setAttribute('position',new T.Float32BufferAttribute(vertices,3));silk.setAttribute('color',new T.Float32BufferAttribute(shades,3));silk.setIndex(indices);silk.computeVertexNormals();
+   mesh(spindle,silk,new T.MeshStandardMaterial({side:T.DoubleSide,vertexColors:true,roughness:variant===1?.4:.21,metalness:.28}));
+   for(let i=0;i<2900;i++){
+     const v=rnd(),a=i*2.4,r=v**.78*rnd()*(variant===1?1.57:.93);
+     lamp(1,r*cos(a),2.54-v*5.34,r*sin(a),.046+.138*rnd()**3,i%3?satin:ice)
+   }
+ }
+ if(!variant)for(let i=0;i<720;i++){
    const t=i/720,a=t*32+.24*sin(17*t),v=.025+.93*t+.024*sin(2.8*a);
    lamp(1,...point(v,a,.032),i%6===0?.33:.089,i%6===0?accent:amber);
  }
- for(let i=0;i<1900;i++)lamp(1,...point(Math.sqrt(rnd()),rnd()*tau,.06-rnd()*.21),.057+rnd()**3*.275,rnd()<.22?ice:amber);
+ if(!variant)for(let i=0;i<1900;i++)lamp(1,...point(Math.sqrt(rnd()),rnd()*tau,.06-rnd()*.21),.057+rnd()**3*.275,rnd()<.22?ice:amber);
  const star=new T.Group();tree.add(star);star.position.y=2.84;
  const facets=[],rays=[5,6,8][d.top||0];
  for(let i=0;i<rays*2;i++){
@@ -143,18 +189,19 @@ export function createArt(T,scene,theme,low,d={}){
  }
 
  const viewport={value:800};
- for(let g=0;g<3;g++){
-   const data=g===2?[]:lamps[g];
-   if(g===2)for(let j=0;j<(low?760:2350);j++)data.push(rnd()*34-17,rnd()*16,rnd()*27-19,.012+.089*rnd()**3,1,1,1,tau*rnd());
+ for(let g=0;g<2;g++){
+   const data=lamps[g];
    const b=new T.InterleavedBuffer(new Float32Array(data),8),geo=new T.BufferGeometry();
    geo.setAttribute('position',new T.InterleavedBufferAttribute(b,3,0));geo.setAttribute('a',new T.InterleavedBufferAttribute(b,4,3));geo.setAttribute('id',new T.InterleavedBufferAttribute(b,1,7));
    const m=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{...uniform,viewport,kind:{value:g},power:{value:g===1?glow:1}},
-   vertexShader:`uniform float clock,viewport,kind,night,power;attribute float id;attribute vec4 a;varying vec4 light;
+   vertexShader:`uniform vec4 strike;uniform float clock,viewport,kind,night,power;attribute float id;attribute vec4 a;varying vec4 light;
    void main(){
     vec3 p=position;float tw=.76+.24*sin(id*3.+clock*1.8);
-    if(kind>1.5){p.y=mod(p.y-clock*(.44+.086*id),16.)-3.2;p.x+=.58*sin(clock*.7+id)+.64*cos(p.y*.56+id);}
+    float delay=clock-strike.w-.11*distance((modelMatrix*vec4(p,1.)).xyz,strike.xyz);
+    float pulse=exp(-12.*abs(delay-.14));
+    tw+=pulse*1.9;
     vec4 v=modelViewMatrix*vec4(p,1.);gl_Position=projectionMatrix*v;
-    float sz=a.x*viewport*.5*projectionMatrix[1][1]/max(.1,-v.z);
+    float sz=(1.+1.27*pulse)*a.x*viewport*.5*projectionMatrix[1][1]/max(.1,-v.z);
     gl_PointSize=clamp(sz,1.,180.);
     light=vec4(pow(a.yzw,vec3(.46)),tw*power*(kind<.5?.78:kind<1.5?1.16:1.15)*(1.-.76*night));
    }`,
@@ -164,12 +211,54 @@ export function createArt(T,scene,theme,low,d={}){
     gl_FragColor=vec4(light.rgb,light.a*z);}`});
    const cloud=new T.Points(geo,m);cloud.frustumCulled=false;cloud.renderOrder=3;
    const size=new T.Vector2();cloud.onBeforeRender=r=>viewport.value=r.getDrawingBufferSize(size).y;
-   (g===1?tree:base).add(cloud);
+   (g===1?(variant?spindle:tree):base).add(cloud);
  }
  const floor=base.children[2],surfaces=new Set();
  tree.traverse(o=>{if(o.material&&!o.material.transparent)surfaces.add(o.material)});
  for(const m of surfaces)m.transparent=true;
- return {update(t,blend,rotation){
+ // Reuse six wrapped gifts. Flight, bounce, radiance and sparks share a clock.
+ const ripples=Array.from({length:6},(_,i)=>{
+   const parcel=new T.Group();base.add(parcel);parcel.visible=false;
+   mesh(parcel,cube,new T.MeshStandardMaterial({color:[0xe33635,0x168477,0x6f51a7][i%3]}));
+   for(const dims of [[.19,1.03,1.03],[1.03,1.04,.19]])mesh(parcel,cube,gold).scale.set(...dims);
+   for(const sign of [-1,1]){
+     const bow=mesh(parcel,new T.TorusGeometry(.18,.04,5,18),gold);
+     bow.position.set(.15*sign,.63,0);bow.rotation.z=sign*.52;bow.scale.y=.62;
+   }
+   const pos=new Float32Array(170*3);
+   for(let j=0;j<170;j++){const a=j*2.4,r=.16+rnd()**2;pos.set([r*cos(a),r*sin(a),rnd()-.5],j*3)}
+   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(pos,3));
+   const m=new T.ShaderMaterial({transparent:true,depthWrite:false,blending:T.AdditiveBlending,uniforms:{age:{value:0}},
+    vertexShader:`uniform float age;varying float w;
+    void main(){vec3 p=position*(1.-exp(-age*4.))*1.5;p.y-=age*age*.91;w=exp(-age*2.9)*(.7+position.z);gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);gl_PointSize=3.+7.*w;}`,
+    fragmentShader:`varying float w;void main(){vec2 d=gl_PointCoord-.5;gl_FragColor=vec4(1.,.72,.32,exp(-18.*dot(d,d))*w);}`});
+   const burst=new T.Points(geo,m);burst.renderOrder=6;burst.visible=false;base.add(burst);
+   return {parcel,burst,born:-100}
+ });
+ const flash=new T.PointLight(0xffbd62,0,6);base.add(flash);
+ let cursor=0;
+ function toss(x,y,camera){
+   const r=ripples[cursor++%ripples.length],v=new T.Vector3(x,y,.5).unproject(camera).sub(camera.position);
+   v.multiplyScalar((1.9-camera.position.z)/v.z).add(camera.position);
+   r.born=uniform.clock.value;r.burst.position.copy(v);r.parcel.visible=r.burst.visible=true;
+   flash.position.copy(v);uniform.strike.value.set(v.x,v.y,v.z,r.born);
+ }
+ function animatePresents(t,blend){
+   flash.intensity=0;
+   for(const r of ripples){
+     const age=t-r.born;if(age>4.5||blend>.04){r.parcel.visible=r.burst.visible=false;continue}
+     const p=r.burst.position,a=Math.min(1,age/1.05),scale=.405*(1-T.MathUtils.smoothstep(age,3.52,4.42));
+     r.burst.material.uniforms.age.value=age;r.burst.visible=age<1.42;
+     const b=Math.max(0,age-1.05);
+     r.parcel.position.set(p.x*(1-.18*a)+sin(a*3.14)*.36,p.y+1.83*a-(p.y+4.7)*a*a+.42*Math.abs(sin(b*12))*Math.exp(-b*4),1.9+.43*a);
+     r.parcel.rotation.set(.56*sin(tau*a),1.81*a+.33,.63*sin(tau*a));r.parcel.scale.setScalar(scale*Math.min(1,age*8));
+     flash.intensity+=10*Math.exp(-age*3);
+   }
+ }
+ return {toss,update(t,blend,rotation){
+   animatePresents(t,blend);
+   if(variant===1)spindle.rotation.y=t*.19;
+   if(variant===2){spindle.rotation.y=-t*.093;spindle.scale.x=spindle.scale.z=1+.035*sin(2.1*t)}
    uniform.clock.value=t;uniform.night.value=blend;
    scene.fog.color.copy(mist).lerp(dark,blend);scene.fog.density=.042+.132*blend;
    base.children[1].material.color.setScalar(.67-.63*blend);

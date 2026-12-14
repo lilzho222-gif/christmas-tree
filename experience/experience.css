@@ -349,3 +349,8 @@ body[data-mode=focus]:not(.show):not(.immersive) #originLabel{top:6%;font-size:1
  body[data-mode=galaxy] #status{bottom:42px;padding:3px 9px;font-size:11px;white-space:nowrap}
  body[data-mode=focus] #status{display:none}
 }
+
+.film:not([hidden]){display:flex;position:fixed;z-index:9;bottom:max(16px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#040d20b8;border-radius:24px;padding:0 9px;white-space:nowrap}
+.film button{min-height:43px;padding:0 clamp(9px,1.4vw,22px);font-size:13px;letter-spacing:.04em;color:#ffe7bc;pointer-events:auto}
+.film button:hover{color:white}
+.film button[hidden]{display:none}
